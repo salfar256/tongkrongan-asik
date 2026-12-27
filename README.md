@@ -1,6 +1,6 @@
 # Tongkrongan Asik
 
-Lima game tongkrongan untuk 5-8 orang (minimal 3), satu orang satu HP: **Paling Mungkin**, **Siapa Aku?**, **Penyusup**, **Sapu Bersih**, dan **Lelang Nekat**. Pilih satu atau beberapa sekaligus untuk dimainkan berurutan.
+Enam game tongkrongan untuk 5-8 orang (minimal 3), satu orang satu HP: **Paling Mungkin**, **Siapa Aku?**, **Penyusup**, **Sapu Bersih**, **Rebutan Selamat**, dan **Lelang Nekat**. Pilih satu atau beberapa sekaligus untuk dimainkan berurutan.
 
 Aplikasi web tanpa proses build. Latihan lawan bot langsung jalan; main online butuh Firebase (paket gratis Spark cukup).
 
@@ -49,6 +49,7 @@ Kata rahasia dan tawaran dikunci oleh Rules: pemain lain tidak bisa membacanya. 
 | Berkas | Isi |
 |---|---|
 | `js/soal.js` | Bank soal semua paket |
+| `js/situasi.js` | Situasi dan peran Rebutan Selamat |
 | `js/pemilik.js` | Login pemilik dan unggah paket terkunci |
 | `js/mlbb.js`, `js/gambar.js` | Role hero dan ikon cadangan Mobile Legends |
 | `js/mesin.js` | Aturan, skor, dan pergantian fase |

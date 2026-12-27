@@ -1,3 +1,4 @@
+import { SITUASI } from './situasi.js';
 // BANK SOAL
 // Satu baris = satu soal. Tambah, ubah, atau hapus baris sesuka hati.
 //
@@ -781,14 +782,19 @@ export function bacaMungkin(s) {
   return baris(s).map((l) => ({ q: l.replace(/^siapa yang paling mungkin\s*/i, '').replace(/\?+$/, '') }));
 }
 
-const susun = (p) => { const lelang = bacaLelang(p.lelang); return { lelang, sapu: lelang.filter((o) => o.j), penyusup: bacaPenyusup(p.penyusup), mungkin: bacaMungkin(p.mungkin), siapa: bacaSiapa(p.siapa || '') }; };
-export const JENIS = ['lelang', 'sapu', 'penyusup', 'mungkin', 'siapa'];
+// Rebutan Selamat: situasi # peran1; peran2; ... Perlu minimal 8 peran berbeda supaya cukup untuk 8 pemain.
+export function bacaRebutan(s) {
+  return baris(s).map((l) => { const [q, r = ''] = l.split('#').map((x) => x.trim()); return { q, r: [...new Set(r.split(';').map((x) => x.trim()).filter(Boolean))] }; }).filter((o) => o.q && o.r.length >= 8);
+}
+
+const susun = (p) => { const lelang = bacaLelang(p.lelang); return { lelang, sapu: lelang.filter((o) => o.j), penyusup: bacaPenyusup(p.penyusup), mungkin: bacaMungkin(p.mungkin), siapa: bacaSiapa(p.siapa || ''), rebutan: bacaRebutan(p.rebutan || '') }; };
+export const JENIS = ['lelang', 'sapu', 'penyusup', 'mungkin', 'siapa', 'rebutan'];
 
 export const PAKET = {};
 // Semua blok bertanda "pai: true" digabung menjadi satu paket; nama bloknya tampil sebagai bidang ilmu.
-const PAI = { id: 'pai', nama: 'Pendidikan Agama Islam', ikon: '📖', bidang: [], lelang: [], sapu: [], penyusup: [], mungkin: [], siapa: [] };
+const PAI = { id: 'pai', nama: 'Pendidikan Agama Islam', ikon: '📖', bidang: [], lelang: [], sapu: [], penyusup: [], mungkin: [], siapa: [], rebutan: [] };
 for (const [id, p] of Object.entries(PAKET_MENTAH)) {
-  const isi = susun(p);
+  const isi = susun({ rebutan: SITUASI[id], ...p });
   if (!p.pai) { PAKET[id] = { id, nama: p.nama, ikon: p.ikon, ...isi }; continue; }
   PAI.bidang.push(p.nama);
   for (const j of JENIS) PAI[j].push(...isi[j].map((o) => ({ ...o, bidang: p.nama })));
