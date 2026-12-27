@@ -102,7 +102,7 @@ function bukaRonde(S, H, R, now) {
   if (S.game === 'lelang') {
     S.d.q = soal.q; if (soal.n) S.d.n = soal.n;
     if (H.beruntun >= 2 && H.terakhir) S.d.istirahat = H.terakhir;
-    fase(S, 'tawar', 20, now);
+    fase(S, 'tawar', 30, now);
   } else if (S.game === 'penyusup') {
     const jml = S.ikut.length >= 7 ? 2 : 1;
     const urut = acak(S.ikut);
@@ -118,7 +118,8 @@ function bukaRonde(S, H, R, now) {
 }
 
 const tambah = (S, u, n) => { S.skor[u] = (S.skor[u] || 0) + n; S.d.dapat = S.d.dapat || {}; S.d.dapat[u] = (S.d.dapat[u] || 0) + n; };
-const medianBawah = (a) => { a = [...a].sort((x, y) => x - y); return a.length ? a[Math.floor((a.length - 1) / 2)] : 0; };
+const medianAtas = (a) => { a = [...a].sort((x, y) => x - y); return a.length ? a[Math.floor(a.length / 2)] : 0; };
+export const DENDA_DIAM = 5;
 export const targetTawar = (d) => Math.min(d.n || BATAS_TAWAR, BATAS_TAWAR + 5);
 
 export function peringkat(skor, uids) {
@@ -170,25 +171,29 @@ export function langkah(S, H, R, input, pemain, now) {
       return true;
     }
     case 'siap': if (habis) { S.d.sah = 0; fase(S, 'bukti', S.bukti, now); return true; } return false;
-    case 'bukti':
-    case 'koreksi': {
-      const juri = S.ikut.filter((u) => u !== S.d.maju);
-      const isi = juri.map(inp).filter((v) => v && typeof v === 'object');
-      const sah = medianBawah(isi.map((v) => Math.max(0, +v.n || 0)).filter((n, _, a) => n > 0 || a.every((x) => x === 0)));
+    case 'bukti': {
+      // Hitungan juri hanya panduan. Juri yang tidak menghitung tidak ikut menurunkan angka.
+      const isi = S.ikut.filter((u) => u !== S.d.maju).map(inp).filter((v) => v && typeof v === 'object').map((v) => +v.n || 0).filter((n) => n > 0);
+      const sah = medianAtas(isi);
       if (sah !== S.d.sah) { S.d.sah = sah; ubah = true; }
-      if (S.ph === 'bukti') {
-        if (habis || inp(S.d.maju) === 'stop' || sah >= S.d.target || !on(S.d.maju)) { fase(S, 'koreksi', 10, now, true); return true; }
-        return ubah;
-      }
-      for (const u of juri) { const ok = !!(inp(u) && inp(u).ok); if (ok !== !!S.siap[u]) { S.siap[u] = ok; ubah = true; } }
-      const hj = juri.filter(on);
-      if (!(habis || (hj.length && hj.every((u) => inp(u) && inp(u).ok)))) return ubah;
-      const ok = sah >= S.d.target;
+      if (habis || inp(S.d.maju) === 'stop' || sah >= S.d.target) { fase(S, 'putusan', 40, now); return true; }
+      return ubah;
+    }
+    case 'putusan': {
+      // Hasil ditentukan suara juri, bukan hitungan ketukan. Seri = berhasil. Tanpa suara dan hitungan kurang = ronde batal.
+      const juri = S.ikut.filter((u) => u !== S.d.maju);
+      tandai(juri);
+      if (!(habis || semua(juri))) return ubah;
+      const suara = {}; for (const u of juri) { const v = inp(u); if (v === 'ya' || v === 'tidak') suara[u] = v; }
+      const n = Object.values(suara), ya = n.filter((v) => v === 'ya').length;
+      S.d.putusan = suara;
+      const k = H.soal.lelang[S.ronde - 1]; if (k.k) S.d.kunci = k.k;
+      if (!n.length && S.d.sah < S.d.target) { S.d.batal = true; fase(S, 'hasil', 25, now); return true; }
+      const ok = n.length ? ya >= n.length - ya : true;
       S.d.ok = ok; tambah(S, S.d.maju, ok ? S.d.target : -S.d.target);
       S.stat[S.d.maju][ok ? 'nekat' : 'bual']++;
       S.d.taruhan = H.taruhan || {};
       for (const [u, v] of Object.entries(S.d.taruhan)) if ((v === 'ya') === ok) tambah(S, u, 2);
-      const k = H.soal.lelang[S.ronde - 1]; if (k.k) S.d.kunci = k.k;
       fase(S, 'hasil', 25, now);
       return true;
     }
@@ -196,16 +201,20 @@ export function langkah(S, H, R, input, pemain, now) {
     // ---------- PENYUSUP ----------
     case 'kata':
       tandai(S.ikut);
-      if (habis || semua(S.ikut)) { fase(S, 'petunjuk', 25, now); return true; }
+      if (habis || semua(S.ikut)) { fase(S, 'petunjuk', 30, now); return true; }
       return ubah;
     case 'petunjuk': {
-      const u = S.d.urut[S.d.giliran];
-      if (!(habis || inp(u) !== undefined || !on(u))) return false;
+      const u = S.d.urut[S.d.giliran], lain = hadir.filter((x) => x !== u);
+      const mayoritas = (v) => lain.filter((x) => inp(x) === v).length > lain.length / 2;
+      const bicara = mayoritas('bicara');
+      if (!(habis || inp(u) !== undefined || !on(u) || bicara)) return false;
+      // Diam = waktu habis tanpa petunjuk, atau mayoritas menyatakan ia diam. HP terputus tidak dihukum.
+      if (on(u) && !bicara && (mayoritas('diam') || inp(u) === undefined)) S.d.diam = { ...(S.d.diam || {}), [u]: true };
       S.d.giliran++;
       if (S.d.giliran >= S.d.urut.length) {
         if (S.d.putaran < S.d.putaranMax) { S.d.putaran++; S.d.giliran = 0; } else { fase(S, 'diskusi', 60, now); return true; }
       }
-      fase(S, 'petunjuk', 25, now);
+      fase(S, 'petunjuk', 30, now);
       return true;
     }
     case 'diskusi': tandai(S.ikut); if (habis || separuh()) { fase(S, 'tuduh', 20, now); return true; } return ubah;
@@ -270,6 +279,7 @@ function hitungPenyusup(S, H, inp, now) {
     if (ok) { tambah(S, u, 3); S.stat[u].lolos++; }
   }
   for (const [u, v] of Object.entries(d.pilih)) if (!H.penyusup.includes(u) && H.penyusup.includes(v)) { tambah(S, u, 2); S.stat[u].jeli++; }
+  for (const u of Object.keys(d.diam || {})) tambah(S, u, -DENDA_DIAM); // sekali per ronde
   fase(S, 'hasil', 30, now);
 }
 

@@ -150,11 +150,12 @@ document.addEventListener('visibilitychange', () => {
 });
 
 function faseBaru(S, lama) {
+  L.faseSejak = performance.now();
   L.ui = { lembar: ['aturan'].includes(L.ui.lembar) ? L.ui.lembar : null };
   if (S.ph === 'tawar') L.ui.n = Math.min(5, targetTawar(S.d));
   const d = S.d;
   if ((S.ph === 'petunjuk' && d.urut[d.giliran] === aku()) || (S.ph === 'siap' && d.maju === aku()) || (S.ph === 'tebak' && d.penebak.includes(aku()))) bunyi('giliran');
-  else if (S.ph === 'hasil' && S.game === 'lelang' && !d.lewat) bunyi(d.ok ? 'menang' : 'gagal');
+  else if (S.ph === 'hasil' && S.game === 'lelang' && !d.lewat) bunyi(d.batal ? 'fase' : d.ok ? 'menang' : 'gagal');
   else if (S.ph === 'juara' || S.ph === 'tamat') bunyi('menang');
   else if (!lama || lama.ph !== S.ph) bunyi('fase');
   window.scrollTo(0, 0);
@@ -178,8 +179,8 @@ function ubahSetelan(x) { const s = { ...L.setelan, ...x }; L.setelan = s; simpa
 // ---------- tampilan
 const ATURAN = {
   mungkin: ['Muncul satu pertanyaan "Siapa yang paling mungkin...?"', 'Pilih satu teman secara rahasia. Tidak boleh memilih diri sendiri.', 'Pilihanmu sama dengan suara terbanyak: <b>+1</b>.', 'Yang terpilih boleh membela diri.'],
-  penyusup: ['Semua mendapat kata yang sama, kecuali penyusup yang katanya mirip. Penyusup <b>tidak diberi tahu</b>.', 'Bergiliran sebut satu petunjuk dengan suara. Jangan terlalu jelas!', 'Diskusi, lalu tuduh satu orang.', 'Tuduhan tepat: <b>+2</b>. Penyusup lolos: <b>+4</b>. Tertangkap tetapi berhasil menebak kata mayoritas: <b>+3</b>.', 'Pemain 7-8 orang: ada <b>2 penyusup</b>.'],
-  lelang: ['Tawar diam-diam: berapa jawaban yang sanggup kamu sebut?', 'Penawar tertinggi wajib maju. Yang lain bertaruh ia berhasil atau gagal.', 'Penantang menjawab dengan suara. Juri mengetuk layar untuk tiap jawaban sah.', 'Berhasil: <b>+tawaran</b>. Gagal: <b>-tawaran</b>. Taruhan tepat: <b>+2</b>.', 'Hitungan yang dipakai adalah nilai tengah semua juri, jadi satu juri tidak bisa curang.'],
+  penyusup: ['Semua mendapat kata yang sama, kecuali penyusup yang katanya mirip. Penyusup <b>tidak diberi tahu</b>.', 'Bergiliran sebut satu petunjuk dengan suara. Jangan terlalu jelas! Yang diam saja: <b>-5</b>.', 'Diskusi, lalu tuduh satu orang.', 'Tuduhan tepat: <b>+2</b>. Penyusup lolos: <b>+4</b>. Tertangkap tetapi berhasil menebak kata mayoritas: <b>+3</b>.', 'Pemain 7-8 orang: ada <b>2 penyusup</b>.'],
+  lelang: ['Tawar diam-diam: berapa jawaban yang sanggup kamu sebut?', 'Penawar tertinggi wajib maju. Yang lain bertaruh ia berhasil atau gagal.', 'Penantang menjawab dengan suara. Juri mengetuk layar untuk membantu menghitung.', 'Setelah itu semua juri memutuskan: berhasil atau belum. Suara terbanyak menang, dan <b>seri berarti berhasil</b>.', 'Berhasil: <b>+tawaran</b>. Gagal: <b>-tawaran</b>. Taruhan tepat: <b>+2</b>.'],
 };
 const aturan = (g) => `<ol class="aturan">${ATURAN[g].map((x) => `<li>${x}</li>`).join('')}</ol>`;
 const tenda = (g, kiri, kanan = '') => `<header class="tenda"><div class="papan-nama"><b>${kiri}</b><small>${kanan}</small><button class="ikon" data-a="lembar" data-v="menu" aria-label="Menu">☰</button></div></header>`;
@@ -246,8 +247,8 @@ const FASE = {
   intro(S) { return { isi: `<div class="spanduk masuk"><h2 style="font-size:40px;color:var(--tema);margin-bottom:12px">${NAMA_GAME[S.game]}</h2>${aturan(S.game)}</div>${S.antrean.length > 1 ? `<p class="ket tengah">Game ${S.gi + 1} dari ${S.antrean.length}${S.gi === S.antrean.length - 1 ? '. Poin klasemen dobel!' : ''}</p>` : ''}${orangGrid(S.ikut, { siap: 1 })}`, kaki: lanjut('Saya siap') }; },
   tawar(S) {
     const d = S.d, max = targetTawar(d), n = L.ui.n ?? 5, ist = d.istirahat === aku();
-    return { isi: kartuSoal(d, esc(d.q)) + (!main() ? '' : ist ? tunggu('Anda sudah maju dua kali berturut-turut. Istirahat dulu ronde ini.') : `<div class="spanduk"><p class="tengah ket">${d.n ? `Ada ${d.n} jawaban. ` : ''}Berapa yang sanggup kamu sebut dalam ${S.bukti} detik?</p><div class="angka"><button data-a="n" data-v="-1" aria-label="Kurangi" ${sudah() ? 'disabled' : ''}>−</button><span class="besar">${sudah() && kiriman() !== undefined ? kiriman() : n}</span><button data-a="n" data-v="1" aria-label="Tambah" ${sudah() || n >= max ? 'disabled' : ''}>+</button></div></div>`) + orangGrid(S.ikut, { siap: 1, kecil: (u) => (u === d.istirahat ? 'Istirahat' : '') }),
-      kaki: main() && !ist ? `<div class="kaki"><button class="tbl" data-a="tawar" ${sudah() ? 'disabled' : ''}>${sudah() ? 'Tawaran terkunci' : n === 0 ? 'Lewat dulu' : `Kunci tawaran ${n}`}</button></div>` : '' };
+    return { isi: kartuSoal(d, esc(d.q)) + (!main() ? '' : ist ? tunggu('Anda sudah maju dua kali berturut-turut. Istirahat dulu ronde ini.') : `<div class="spanduk"><p class="tengah ket">${d.n ? `Ada ${d.n} jawaban. ` : ''}Berapa yang sanggup kamu sebut dalam ${S.bukti} detik?</p><div class="angka"><button data-a="n" data-v="-1" aria-label="Kurangi">−</button><span class="besar">${n}</span><button data-a="n" data-v="1" aria-label="Tambah" ${n >= max ? 'disabled' : ''}>+</button></div></div>`) + orangGrid(S.ikut, { siap: 1, kecil: (u) => (u === d.istirahat ? 'Istirahat' : '') }),
+      kaki: main() && !ist ? `<div class="kaki"><button class="tbl" data-a="tawar" ${kiriman() === n ? 'disabled' : ''}>${kiriman() === n ? (n ? `Tawaran ${n} terkunci` : 'Lewat ronde ini') : sudah() ? `Ubah tawaran jadi ${n}` : n === 0 ? 'Lewat dulu' : `Kunci tawaran ${n}`}</button><p class="ket tengah" style="font-size:14px">${sudah() ? 'Masih bisa diubah selama yang lain belum selesai.' : 'Kalau tidak dikunci sampai waktu habis, dianggap lewat.'}</p></div>` : '' };
   },
   taruhan(S) {
     const d = S.d, maju = d.maju === aku(), v = kiriman();
@@ -256,21 +257,26 @@ const FASE = {
       <div class="spanduk"><p class="ket" style="margin-bottom:8px">Semua tawaran</p><ul class="daftar">${d.tawar.map((t) => `<li class="${t.u === aku() ? 'aku' : ''}"><em>${esc(org(t.u).avatar)}</em><span>${nm(t.u)}</span><b class="n">${t.n || 'lewat'}</b></li>`).join('')}</ul></div>` };
   },
   siap(S) { return { isi: `<div style="margin:auto 0" class="tengah"><h2 style="font-size:32px">${S.d.maju === aku() ? 'Kamu maju!' : nm(S.d.maju) + ' maju!'}</h2><div class="cincin" data-mundur data-tetap></div><p class="ket">${esc(S.d.q)}</p></div>` }; },
-  bukti(S, kor) {
-    const d = S.d, maju = d.maju === aku(), v = kiriman() || {}, n = v.n || 0;
-    const angka = `<div class="lawan"><span class="besar">${d.sah || 0}</span><span>dari ${d.target} jawaban sah</span></div>`;
-    if (maju) return { isi: kartuSoal(d, esc(d.q)) + `<div class="spanduk tengah">${angka}</div>` + tunggu(kor ? 'Waktu habis. Juri sedang memeriksa hitungan.' : 'Jawab dengan suara lantang!'), kaki: kor ? '' : '<div class="kaki"><button class="tbl polos" data-a="stop">Sudah, saya berhenti</button></div>' };
+  bukti(S) {
+    const d = S.d, maju = d.maju === aku(), n = (kiriman() || {}).n || 0;
+    const angka = `<div class="lawan"><span class="besar">${d.sah || 0}</span><span>dari ${d.target} jawaban</span></div>`;
+    if (maju) return { isi: kartuSoal(d, esc(d.q)) + `<div class="spanduk tengah">${angka}<p class="ket">Angka ini hanya hitungan sementara. Juri memutuskan setelah kamu selesai.</p></div>` + tunggu('Jawab dengan suara lantang!'), kaki: `<div class="kaki"><button class="tbl polos" data-a="stop">${L.ui.yakinStop ? 'Ketuk sekali lagi untuk berhenti' : 'Sudah, saya selesai'}</button></div>` };
     return { isi: `<div class="spanduk"><p style="font-weight:600">${nm(d.maju)}: ${esc(d.q)}</p>${angka}</div>
-      ${!main() ? '' : kor ? `<div class="spanduk"><p class="tengah ket">Periksa hitunganmu, lalu kunci.</p><div class="angka"><button data-a="juri" data-v="-1" aria-label="Kurangi" ${v.ok ? 'disabled' : ''}>−</button><span class="besar">${n}</span><button data-a="juri" data-v="1" aria-label="Tambah" ${v.ok ? 'disabled' : ''}>+</button></div></div>`
-      : `<button class="hitung" data-a="juri" data-v="1"><span class="besar">${n}</span><span>Ketuk tiap jawaban sah</span></button><button class="tbl polos" data-a="juri" data-v="-1">Salah ketuk, kurangi satu</button>`}
-      ${L.rahasia && L.rahasia.kunci ? kunciList(L.rahasia.kunci, L.rahasia.lengkap) : ''}`,
-      kaki: main() && kor ? `<div class="kaki"><button class="tbl hijau" data-a="kunciJuri" ${v.ok ? 'disabled' : ''}>${v.ok ? 'Hitungan terkunci' : 'Kunci hitungan'}</button></div>` : '' };
+      ${main() ? `<button class="hitung" data-a="juri" data-v="1"><span class="besar">${n}</span><span>Ketuk tiap jawaban sah</span></button><button class="tbl polos" data-a="juri" data-v="-1">Salah ketuk, kurangi satu</button>` : ''}
+      ${L.rahasia && L.rahasia.kunci ? kunciList(L.rahasia.kunci, L.rahasia.lengkap) : ''}` };
   },
-  koreksi(S) { return FASE.bukti(S, true); },
+  putusan(S) {
+    const d = S.d, maju = d.maju === aku(), v = kiriman(), juri = S.ikut.filter((u) => u !== d.maju);
+    const b = (x, k, t) => `<button class="tbl ${k}" data-a="putus" data-v="${x}" aria-pressed="${v === x}">${v === x ? '✓ ' : ''}${t}</button>`;
+    return { isi: `<div class="spanduk tengah masuk"><div class="muka">${esc(org(d.maju).avatar)}</div><h2>${maju ? 'Juri sedang memutuskan' : `Apakah ${nm(d.maju)} berhasil menyebut ${d.target}?`}</h2><p class="ket" style="margin-top:8px">${esc(d.q)}</p><p style="margin-top:8px">Hitungan juri: <b>${d.sah || 0}</b> dari ${d.target}</p></div>
+      ${main() && !maju ? `<div class="dua">${b('ya', 'hijau', 'Berhasil')}${b('tidak', 'merah', 'Belum')}</div><p class="ket tengah">Hitungan boleh meleset, putuskan dengan jujur. Pilihan masih bisa diubah sampai semua juri memilih.</p>` : ''}
+      ${orangGrid(juri, { siap: 1 })}${L.rahasia && L.rahasia.kunci ? kunciList(L.rahasia.kunci, L.rahasia.lengkap) : ''}` };
+  },
   kata(S) { return { isi: `<div class="spanduk masuk"><span class="paket">${esc(S.d.paket)}</span><h2>Lihat katamu</h2><p class="ket" style="margin-top:6px">Ada ${S.d.jml} penyusup di antara kalian. Bisa jadi kamu sendiri.</p></div>${kataku()}${orangGrid(S.ikut, { siap: 1 })}`, kaki: lanjut('Sudah saya ingat') }; },
   petunjuk(S) {
-    const d = S.d, u = d.urut[d.giliran], g = u === aku();
-    return { isi: `<div class="spanduk tengah masuk"><div class="muka">${esc(org(u).avatar)}</div><h2>${g ? 'Giliranmu!' : 'Giliran ' + nm(u)}</h2><p class="ket" style="margin-top:6px">${g ? 'Sebut satu kata petunjuk dengan suara. Jangan menyebut katanya!' : 'Dengarkan petunjuknya baik-baik.'}</p></div>${kataku()}${orangGrid(d.urut, { kecil: (x) => { const i = d.urut.indexOf(x); return i < d.giliran ? 'Sudah' : i === d.giliran ? 'Bicara' : 'Ke-' + (i + 1); } })}<p class="ket tengah">Putaran ${d.putaran} dari ${d.putaranMax}</p>`, kaki: g ? '<div class="kaki"><button class="tbl" data-a="kirim1">Sudah, lanjut</button></div>' : '' };
+    const d = S.d, u = d.urut[d.giliran], g = u === aku(), v = kiriman(), diam = d.diam || {};
+    const b = (x, k, t) => `<button class="tbl ${k}" data-a="saksi" data-v="${x}" aria-pressed="${v === x}">${v === x ? '✓ ' : ''}${t}</button>`;
+    return { isi: `<div class="spanduk tengah masuk"><div class="muka">${esc(org(u).avatar)}</div><h2>${g ? 'Giliranmu!' : 'Giliran ' + nm(u)}</h2><p class="ket" style="margin-top:6px">${g ? 'Sebut satu kata petunjuk dengan suara, lalu ketuk tombol di bawah. Diam sampai waktu habis: -5 poin.' : 'Dengarkan petunjuknya baik-baik.'}</p></div>${main() && !g ? `<div class="dua">${b('bicara', 'hijau', 'Sudah bicara')}${b('diam', 'merah', 'Diam saja')}</div>` : ''}${kataku()}${orangGrid(d.urut, { kecil: (x) => { const i = d.urut.indexOf(x); return diam[x] ? 'Diam, -5' : i < d.giliran ? 'Sudah' : i === d.giliran ? 'Bicara' : 'Ke-' + (i + 1); } })}<p class="ket tengah">Putaran ${d.putaran} dari ${d.putaranMax}</p>`, kaki: g ? '<div class="kaki"><button class="tbl" data-a="kirim1">Saya sudah bicara</button></div>' : '' };
   },
   diskusi(S) { return { isi: `<div class="spanduk masuk"><h2>Siapa yang petunjuknya aneh?</h2><p class="ket" style="margin-top:6px">Diskusikan bersama. Voting dimulai jika lebih dari separuh pemain siap.</p></div>${kataku()}${orangGrid(S.ikut, { siap: 1 })}`, kaki: lanjut('Siap voting') }; },
   tuduh(S) { return { isi: `<div class="spanduk masuk"><h2>Tuduh satu orang</h2><p class="ket" style="margin-top:6px">${S.d.jml > 1 ? 'Ada 2 penyusup. Dua orang dengan suara terbanyak tertangkap.' : 'Suara terbanyak tertangkap. Kalau seri, penyusup lolos.'}</p></div>${orangGrid(S.ikut, { siap: 1, pilih: main() })}` }; },
@@ -282,8 +288,9 @@ const FASE = {
   hasil(S) {
     const d = S.d; let a = '';
     if (S.game === 'lelang') a = d.lewat ? '<div class="spanduk tengah"><div class="muka">😶</div><h2>Tidak ada yang berani!</h2><p class="ket">Ronde ini lewat tanpa poin.</p></div>'
-      : `<div class="spanduk tengah"><span class="cap ${d.ok ? 'ok' : 'no'}">${d.ok ? 'TERBUKTI!' : 'OMONG BESAR!'}</span><h2>${nm(d.maju)} menyebut ${d.sah || 0} dari ${d.target}</h2></div><div class="spanduk">${skorList(S.skor, d.dapat)}</div>${d.kunci ? kunciList(Object.values(d.kunci), !!d.n) : ''}`;
-    if (S.game === 'penyusup') a = `<div class="spanduk tengah"><div class="muka">${d.penyusup.map((u) => esc(org(u).avatar)).join('')}</div><h2>${d.penyusup.map(nm).join(' dan ')} penyusupnya!</h2><p style="margin-top:10px">Kata kalian: ${ikon(d.kata, 24, 56)} <b>${esc(d.kata)}</b><br>Kata penyusup: ${ikon(d.kataP, 24, 56)} <b>${esc(d.kataP)}</b></p>${d.penyusup.map((u) => { const t = d.tebakan[u]; return `<p class="ket" style="margin-top:6px">${nm(u)} ${!t ? 'lolos dari tuduhan.' : t.ok ? `tertangkap, tetapi menebak "${esc(t.t)}" dengan benar!` : t.t ? `tertangkap dan salah menebak "${esc(t.t)}".` : 'tertangkap.'}</p>`; }).join('')}</div><div class="spanduk"><p class="ket" style="margin-bottom:8px">Siapa menuduh siapa</p><ul class="daftar">${Object.entries(d.pilih).map(([u, v]) => `<li><em>${esc(org(u).avatar)}</em><span>${nm(u)} <small>menuduh</small> ${nm(v)}</span><b>${d.penyusup.includes(v) ? '✓' : ''}</b></li>`).join('')}</ul></div><div class="spanduk">${skorList(S.skor, d.dapat)}</div>`;
+      : d.batal ? `<div class="spanduk tengah"><div class="muka">⚖️</div><h2>Ronde batal</h2><p class="ket">Tidak ada juri yang memutuskan, jadi tidak ada poin yang berubah.</p></div>`
+      : `<div class="spanduk tengah"><span class="cap ${d.ok ? 'ok' : 'no'}">${d.ok ? 'TERBUKTI!' : 'OMONG BESAR!'}</span><h2>${nm(d.maju)} ${d.ok ? 'berhasil' : 'belum berhasil'} menyebut ${d.target}</h2><p class="ket" style="margin-top:6px">${Object.keys(d.putusan || {}).length ? Object.entries(d.putusan).map(([u, v]) => `${nm(u)}: ${v === 'ya' ? 'berhasil' : 'belum'}`).join(', ') : 'Diputuskan dari hitungan juri.'}</p></div><div class="spanduk">${skorList(S.skor, d.dapat)}</div>${d.kunci ? kunciList(Object.values(d.kunci), !!d.n) : ''}`;
+    if (S.game === 'penyusup') a = `<div class="spanduk tengah"><div class="muka">${d.penyusup.map((u) => esc(org(u).avatar)).join('')}</div><h2>${d.penyusup.map(nm).join(' dan ')} penyusupnya!</h2><p style="margin-top:10px">Kata kalian: ${ikon(d.kata, 24, 56)} <b>${esc(d.kata)}</b><br>Kata penyusup: ${ikon(d.kataP, 24, 56)} <b>${esc(d.kataP)}</b></p>${d.penyusup.map((u) => { const t = d.tebakan[u]; return `<p class="ket" style="margin-top:6px">${nm(u)} ${!t ? 'lolos dari tuduhan.' : t.ok ? `tertangkap, tetapi menebak "${esc(t.t)}" dengan benar!` : t.t ? `tertangkap dan salah menebak "${esc(t.t)}".` : 'tertangkap.'}</p>`; }).join('')}${Object.keys(d.diam || {}).length ? `<p style="margin-top:8px;color:var(--merah2);font-weight:600">Diam saja, -5 poin: ${Object.keys(d.diam).map(nm).join(', ')}</p>` : ''}</div><div class="spanduk"><p class="ket" style="margin-bottom:8px">Siapa menuduh siapa</p><ul class="daftar">${Object.entries(d.pilih).map(([u, v]) => `<li><em>${esc(org(u).avatar)}</em><span>${nm(u)} <small>menuduh</small> ${nm(v)}</span><b>${d.penyusup.includes(v) ? '✓' : ''}</b></li>`).join('')}</ul></div><div class="spanduk">${skorList(S.skor, d.dapat)}</div>`;
     if (S.game === 'mungkin') {
       const cocok = L.pilihanku && L.pilihanku.ronde === S.ronde && L.pilihanku.gi === S.gi && d.juara.includes(L.pilihanku.v);
       a = `<div class="spanduk tengah"><div class="muka">${d.juara.length ? d.juara.map((u) => esc(org(u).avatar)).join('') : '🤷'}</div><h2>${d.juara.length ? d.juara.map(nm).join(' dan ') : 'Suara terpecah!'}</h2><p class="ket" style="margin-top:8px">${d.juara.length ? 'paling mungkin ' + esc(d.q) : 'Tidak ada yang mendapat minimal dua suara.'}</p></div>${d.juara.length ? `<p class="tengah" style="font-weight:600">${d.juara.includes(aku()) ? 'Silakan membela diri!' : 'Ada pembelaan?'}${cocok ? ' Pilihanmu cocok, +1.' : ''}</p>` : ''}<div class="spanduk"><ul class="daftar">${Object.entries(d.suara).sort((x, y) => y[1] - x[1]).map(([u, n]) => `<li class="${u === aku() ? 'aku' : ''}"><em>${esc(org(u).avatar)}</em><span>${nm(u)}</span><b class="n">${n} suara</b></li>`).join('') || '<li><span>Tidak ada suara</span></li>'}</ul></div>`;
@@ -362,7 +369,7 @@ function jam() {
   if (j) { j.querySelector('i').style.transform = `scaleX(${Math.min(1, sisa / (S.batas - S.mulai))})`; const b = j.querySelector('b'); if (b.textContent !== String(dtk)) b.textContent = dtk; j.classList.toggle('genting', dtk <= 5); }
   const m = $('[data-mundur]'); if (m) m.textContent = Math.max(1, dtk);
   const kunci = S.pid + S.ph + dtk;
-  if (kunci !== detikLama) { detikLama = kunci; if (dtk > 0 && dtk <= 5 && ['bukti', 'siap', 'tawar', 'tuduh', 'pilih'].includes(S.ph)) bunyi('tik'); }
+  if (kunci !== detikLama) { detikLama = kunci; if (dtk > 0 && dtk <= 5 && ['bukti', 'siap', 'tawar', 'tuduh', 'pilih', 'petunjuk', 'putusan'].includes(S.ph)) bunyi('tik'); }
 }
 setInterval(jam, 100);
 
@@ -388,9 +395,9 @@ simpanSendiri() { simpanan.set('sendiri', L.ui.sendiri); const n = Object.values
   async bagikanHasil() { const S = L.S; await bagi(`🏆 Tongkrongan Asik\n${peringkat(S.papan, S.ikut).map((x) => `${x.ke}. ${org(x.u).nama}: ${x.skor}`).join('\n')}${gelar(S).map((g) => `\n${g.gelar}: ${g.uids.map((u) => org(u).nama).join(', ')}`).join('')}`); },
   lobi() { L.ui.lembar = null; if (L.mesin) L.mesin.keLobi().catch((e) => kabar(pesanGalat(e))); },
   keluar() { if (L.ui.yakin === 'keluar') return keluar(); L.ui.yakin = 'keluar'; },
-  kirim1() { kirim(1); }, stop() { kirim('stop'); }, n(v) { L.ui.n = Math.max(0, Math.min(targetTawar(L.S.d), (L.ui.n ?? 5) + +v)); bunyi('ketuk'); },
-  tawar() { if (!sudah()) kirim(L.ui.n ?? 5); }, taruh(v) { if (!sudah()) kirim(v); },
-  juri(v) { const k = kiriman() || {}; if (k.ok) return; bunyi('ketuk'); kirim({ n: Math.max(0, (k.n || 0) + +v) }); }, kunciJuri() { kirim({ n: (kiriman() || {}).n || 0, ok: true }); },
+  kirim1() { kirim(1); }, stop() { if (L.ui.yakinStop) kirim('stop'); else L.ui.yakinStop = true; }, n(v) { L.ui.n = Math.max(0, Math.min(targetTawar(L.S.d), (L.ui.n ?? 5) + +v)); bunyi('ketuk'); },
+  tawar() { kirim(L.ui.n ?? 5); }, putus(v) { bunyi('ketuk'); kirim(v); }, saksi(v) { bunyi('ketuk'); kirim(v); }, taruh(v) { if (!sudah()) kirim(v); },
+  juri(v) { const k = kiriman() || {}; bunyi('ketuk'); kirim({ n: Math.max(0, (k.n || 0) + +v) }); },
   pilih(v) { if (L.S.game === 'mungkin') L.pilihanku = { ronde: L.S.ronde, gi: L.S.gi, v }; bunyi('ketuk'); kirim(v); },
   tebak() { const t = (L.ui.tebak || '').trim(); if (!t) return kabar('Tulis tebakanmu dulu.'); kirim(t); },
 };
@@ -398,9 +405,14 @@ async function bagi(text, url) {
   try { if (navigator.share) return await navigator.share(url ? { text, url } : { text }); } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(url ? text + '\n' + url : text); kabar('Tersalin. Tinggal tempel di grup.'); } catch { kabar(url || text, 6000); }
 }
+const AKSI_GAME = new Set(['kirim1', 'stop', 'n', 'tawar', 'taruh', 'juri', 'pilih', 'tebak', 'putus', 'saksi']);
+const kunciFase = () => (L.S ? L.S.pid + L.S.ph : '');
+document.addEventListener('pointerdown', () => { L.tekanDi = kunciFase(); }, true);
 document.addEventListener('click', (e) => {
   bukaSuara();
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
+  // Cegah ketukan yang ditujukan ke layar sebelumnya mengenai tombol di fase baru.
+  if (L.S && AKSI_GAME.has(b.dataset.a) && (performance.now() - L.faseSejak < 700 || (e.detail > 0 && L.tekanDi !== kunciFase()))) return;
   if (b.dataset.a === 'tutupLatar') { if (e.target === b) { L.ui.lembar = null; gambar(); } return; }
   AKSI[b.dataset.a]?.(b.dataset.v); gambar();
 });

@@ -20,7 +20,7 @@ export function jalankanBot(be, kode, cepat = 1) {
         case 'tawar': if (u !== d.istirahat) nanti(u, 1 + r(Math.min(9, targetTawar(d)))); break;
         case 'taruhan': if (u !== d.maju) nanti(u, r(2) ? 'ya' : 'tidak'); break;
         case 'bukti': if (u !== d.maju) for (let i = 1; i <= Math.min(d.target, 12); i++) if (Math.random() < 0.93) timer.push(setTimeout(() => kirim(u, pid, { n: i }), (i * 2600 + r(600)) / cepat)); break;
-        case 'koreksi': if (u !== d.maju) nanti(u, () => ({ n: (S.d.sah || 0), ok: true }), 1500, 2500); break;
+        case 'putusan': if (u !== d.maju) nanti(u, (d.sah || 0) >= d.target ? 'ya' : 'tidak', 2500, 3000); break;
         case 'petunjuk': if (d.urut[d.giliran] === u) nanti(u, 1, 2500, 2000); break;
         case 'tuduh': case 'pilih': nanti(u, lain[r(lain.length)]); break;
         case 'tebak': if ((d.penebak || []).includes(u)) nanti(u, 'entahlah', 2500); break;
