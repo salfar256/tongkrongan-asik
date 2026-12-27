@@ -40,12 +40,16 @@ export class FirebaseBackend {
       D.connectDatabaseEmulator(b.db, '127.0.0.1', firebaseConfig.uji.dbPort);
     }
     await auth.authStateReady();
-    if (!auth.currentUser) await U.signInAnonymously(auth);
-    b.uid = auth.currentUser.uid;
+    b.U = U; b.auth = auth;
     b.offset = 0;
     D.onValue(D.ref(b.db, '.info/serverTimeOffset'), (s) => { b.offset = s.val() || 0; });
     return b;
   }
+  get uid() { return this.auth.currentUser ? this.auth.currentUser.uid : null; }
+  async pastikan() { if (!this.auth.currentUser) await this.U.signInAnonymously(this.auth); }
+  punyaAkun() { return !!(this.auth.currentUser && !this.auth.currentUser.isAnonymous); }
+  masuk(email, sandi) { return this.U.signInWithEmailAndPassword(this.auth, email, sandi); }
+  keluarAkun() { return this.U.signOut(this.auth); }
   now() { return Date.now() + this.offset; }
   waktu() { return this.D.serverTimestamp(); }
   async get(p) { return (await this.D.get(this.D.ref(this.db, p))).val(); }

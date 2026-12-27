@@ -1,6 +1,7 @@
 // MESIN GAME. Berjalan di HP pembuat room; HP lain hanya mengirim pilihan.
 // Tidak menyentuh tampilan, sehingga bisa diuji langsung lewat Node (test/simulasi.mjs).
-import { PAKET } from './soal.js';
+import { PAKET, TERKUNCI } from './soal.js';
+import { kunciGambar } from './gambar.js';
 
 export const NAMA_GAME = { lelang: 'Lelang Nekat', penyusup: 'Penyusup', mungkin: 'Paling Mungkin' };
 export const RONDE = {
@@ -303,7 +304,7 @@ export function pulihkan(S) {
 
 // Menjalankan mesin di atas backend. Hanya aktif di HP pembuat room.
 export class Penggerak {
-  constructor(be, kode) { this.be = be; this.r = 'rooms/' + kode; this.input = {}; this.pemain = {}; this.S = null; this.H = {}; this.R = {}; this.lepas = []; this.mati = false; }
+  constructor(be, kode) { this.be = be; this.r = 'rooms/' + kode; this.input = {}; this.pemain = {}; this.S = null; this.H = {}; this.R = {}; this.lepas = []; this.mati = false; this.gambar = null; this.gLama = '{}'; }
   async hidupkan() {
     const [S, H, R] = await Promise.all(['state', 'host', 'rahasia'].map((x) => this.be.get(this.r + '/' + x)));
     if (this.mati) return;
@@ -321,9 +322,29 @@ export class Penggerak {
   simpan(r = true, h = true) {
     const bersih = (x) => JSON.parse(JSON.stringify(x));
     const m = { [this.r + '/state']: bersih(this.S) };
-    if (r) m[this.r + '/rahasia'] = bersih(this.R);
+    if (r) { const R = bersih(this.R); this.lampirkan(R); m[this.r + '/rahasia'] = R; }
+    const g = this.gambarUmum(), gj = JSON.stringify(Object.keys(g));
+    if (gj !== this.gLama) { this.gLama = gj; m[this.r + '/gambar'] = Object.keys(g).length ? g : null; }
     if (h) m[this.r + '/host'] = bersih(this.H);
     return this.be.update(m).catch((e) => { console.warn('simpan gagal', e); });
+  }
+  // Gambar hanya dikirim saat dibutuhkan. Gambar kata rahasia ikut jalur rahasia pemain itu sendiri.
+  foto(n, uk) { const x = this.gambar && this.gambar[kunciGambar(n)]; return x && x[uk]; }
+  pakaiFoto() { return this.gambar && this.S && this.S.d.paket === TERKUNCI.mlbb.nama; }
+  lampirkan(R) {
+    if (!this.pakaiFoto()) return;
+    for (const x of Object.values(R)) {
+      const g = {};
+      if (x.kata && this.foto(x.kata, 'b')) g[kunciGambar(x.kata)] = this.foto(x.kata, 'b');
+      for (const n of x.kunci || []) if (this.foto(n, 'k')) g[kunciGambar(n)] = this.foto(n, 'k');
+      if (Object.keys(g).length) x.g = g;
+    }
+  }
+  gambarUmum() {
+    const g = {}, S = this.S; if (!this.pakaiFoto()) return g;
+    if (S.game === 'lelang' && /\bmap\b/i.test(S.d.q || '') && this.foto('peta', 'b')) g.peta = this.foto('peta', 'b');
+    if (S.ph === 'hasil') for (const n of [S.d.kata, S.d.kataP, ...Object.values(S.d.kunci || {})]) if (n && this.foto(n, 'k')) g[kunciGambar(n)] = this.foto(n, 'k');
+    return g;
   }
   async mulai(opsi) {
     const x = mulai({ ...opsi, now: this.be.now() });
@@ -337,7 +358,7 @@ export class Penggerak {
   async keLobi() {
     const papan = this.S ? this.S.papan : null;
     this.S = null; this.H = {}; this.R = {};
-    const m = { [this.r + '/state']: null, [this.r + '/host']: null, [this.r + '/rahasia']: null, [this.r + '/input']: null };
+    const m = { [this.r + '/state']: null, [this.r + '/host']: null, [this.r + '/rahasia']: null, [this.r + '/input']: null, [this.r + '/gambar']: null }; this.gLama = '{}';
     if (papan) m[this.r + '/papan'] = papan;
     await this.be.update(m);
   }

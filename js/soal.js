@@ -1,5 +1,3 @@
-import { KUNCI_HERO } from './mlbb.js';
-
 // BANK SOAL
 // Satu baris = satu soal. Tambah, ubah, atau hapus baris sesuka hati.
 //
@@ -166,113 +164,6 @@ menonton video tutorial lalu tetap gagal
 mengajak nongkrong tetapi datang terakhir
 mentraktir semua orang malam ini
 memenangkan permainan ini`,
-  },
-
-  mlbb: {
-    nama: 'Mobile Legends', ikon: '🎮',
-    lelang: `
-Sebutkan hero Mobile Legends apa saja
-Sebutkan hero Tank##Tigreal; Franco; Akai; Khufra; Atlas; Johnson; Grock; Lolita; Belerick; Minotaur; Gloo; Hylos
-Sebutkan hero Marksman##Layla; Miya; Bruno; Clint; Moskov; Karrie; Claude; Granger; Wanwan; Brody; Beatrix; Melissa
-Sebutkan hero Mage##Eudora; Nana; Cyclops; Gord; Kagura; Valir; Pharsa; Vale; Cecilion; Yve; Xavier; Lylia
-Sebutkan hero Assassin##Saber; Karina; Fanny; Hayabusa; Natalia; Lancelot; Helcurt; Gusion; Hanzo; Ling; Benedetta; Aamon
-Sebutkan hero Fighter##Zilong; Alucard; Balmond; Chou; Alpha; Sun; Ruby; Leomord; Thamuz; Badang; Yu Zhong; Paquito
-Sebutkan hero Support##Rafaela; Estes; Angela; Diggie; Floryn; Mathilda; Faramis
-Sebutkan hero perempuan##Layla; Miya; Kagura; Fanny; Karina; Freya; Lesley; Guinevere; Odette; Nana
-Sebutkan hero laki-laki##Tigreal; Alucard; Zilong; Chou; Gusion; Bruno; Clint; Granger; Lancelot
-Sebutkan hero berawalan huruf A##Akai; Alucard; Alpha; Aldous; Angela; Argus; Atlas; Aurora; Aamon; Aulus; Arlott
-Sebutkan hero berawalan huruf L##Layla; Lancelot; Lapu-Lapu; Leomord; Lesley; Ling; Lolita; Lunox; Luo Yi; Lylia
-Sebutkan hero berawalan huruf B##Balmond; Bane; Bruno; Badang; Barats; Baxia; Beatrix; Belerick; Benedetta; Brody
-Sebutkan hero berawalan huruf M##Miya; Minotaur; Moskov; Martis; Minsitthar; Masha; Mathilda; Melissa
-Sebutkan hero yang punya skill hook atau tarikan##Franco; Atlas; Kaja
-Sebutkan hero yang bisa menghilang##Natalia; Aamon; Lesley; Miya
-Sebutkan hero yang gesit dan banyak dash##Lancelot; Gusion; Ling; Fanny; Benedetta; Wanwan; Hayabusa
-Sebutkan hero yang bisa menyembuhkan teman##Rafaela; Estes; Floryn; Angela; Minotaur; Mathilda
-Sebutkan urutan rank dari bawah##Warrior; Elite; Master; Grandmaster; Epic; Legend; Mythic
-Sebutkan battle spell##Flicker; Retribution; Execute; Sprint; Purify; Inspire; Aegis; Petrify; Vengeance; Flameshot; Arrival; Revitalize
-Sebutkan item attack##Blade of Despair; Endless Battle; Berserker's Fury; Windtalker; Malefic Roar; Haas's Claws; Demon Hunter Sword
-Sebutkan item defense##Immortality; Antique Cuirass; Athena's Shield; Dominance Ice; Blade Armor; Cursed Helmet; Thunder Belt; Oracle
-Sebutkan item magic##Lightning Truncheon; Holy Crystal; Blood Wings; Genius Wand; Divine Glaive; Glowing Wand; Ice Queen Wand; Enchanted Talisman
-Sebutkan emblem##Tank; Assassin; Mage; Marksman; Fighter; Support; Common
-Sebutkan alasan pemain saat kalah
-Sebutkan kalimat yang sering muncul di chat saat tim kalah (yang sopan)
-Sebutkan istilah dalam Mobile Legends##Push; Gank; Farming; Roam; Savage; Maniac; War; Last hit; Feeder; AFK; Recall
-Sebutkan kelakuan pemain yang bikin satu tim kesal
-Sebutkan tim esports Mobile Legends##RRQ Hoshi; ONIC; EVOS; Bigetron; Alter Ego; Geek Fam; Dewa United
-Sebutkan hero yang memakai pedang##Alucard; Tigreal; Lancelot; Saber; Ling
-Sebutkan hero yang memakai senjata api atau senapan##Layla; Clint; Granger; Lesley; Beatrix
-Sebutkan hero yang bentuknya bukan manusia biasa##Nana; Belerick; Gloo; Akai; Minotaur; Diggie; Cyclops; Baxia; Uranus
-Sebutkan hero yang wajib kamu ban
-Sebutkan hero yang cocok untuk pemula##Layla; Miya; Zilong; Tigreal; Eudora; Balmond; Saber
-Sebutkan makhluk atau objektif di map##Turtle; Lord; Buff merah; Buff biru; Lithowanderer; Minion; Turret`,
-    penyusup: `
-Layla | Miya
-Tigreal | Franco
-Gusion | Lancelot
-Fanny | Ling
-Zilong | Alucard
-Eudora | Aurora
-Nana | Diggie
-Estes | Rafaela
-Chou | Paquito
-Hayabusa | Hanzo
-Bruno | Clint
-Kagura | Kadita
-Atlas | Khufra
-Johnson | Jawhead
-Lesley | Granger
-Balmond | Ruby
-Angela | Floryn
-Selena | Karina
-Cyclops | Gord
-Turtle | Lord
-turret | minion
-Flicker | Sprint
-Retribution | Execute
-Savage | Maniac
-Mythic | Legend
-Epic | Grandmaster
-Gold Lane | EXP Lane
-jungler | roamer
-buff merah | buff biru
-skin | emote
-Immortality | Athena's Shield
-Blade of Despair | Endless Battle
-push turret | farming
-ranked | classic
-AFK | lag
-ban hero | pick hero`,
-    mungkin: `
-menyalahkan sinyal setiap kali kalah
-memilih hero yang belum pernah dimainkan saat ranked
-recall padahal turret sedang diserang
-naik ke Mythic duluan musim depan
-tidak pernah melihat map
-mencuri kill teman lalu bilang "maaf ya"
-membeli skin padahal jarang main
-bilang "satu match lagi" sampai subuh
-memakai Layla terus-menerus
-terkena hook Franco berkali-kali
-paling sabar menghadapi satu tim yang ribut
-memberi perintah tetapi mati duluan
-mendapat Savage lalu bercerita seminggu
-mengejar musuh sampai ke base lawan
-lupa membeli item
-turun rank tetapi tetap tersenyum
-jadi roamer sejati tanpa mengeluh
-dipanggil ibunya di tengah war
-jadi pro player
-jadi caster pertandingan
-mati karena mengejar minion
-bersembunyi di semak satu menit penuh
-merebut buff jungler
-baterainya habis saat late game
-main lebih jago kalau ditonton
-main lebih kacau kalau ditonton
-kabur saat war lalu mengambil Lord sendirian
-berteriak paling keras saat menang
-memainkan semua role dengan baik
-menghapus gamenya lalu memasangnya lagi besok`,
   },
 
   pesantren: {
@@ -875,7 +766,9 @@ for (const [id, p] of Object.entries(PAKET_MENTAH)) {
   for (const j of ['lelang', 'penyusup', 'mungkin']) PAI[j].push(...isi[j].map((o) => ({ ...o, bidang: p.nama })));
 }
 PAKET.pai = PAI;
-for (const [q, k] of Object.entries(KUNCI_HERO)) { const o = PAKET.mlbb.lelang.find((x) => x.q === q); if (o) o.k = k; }
 export const URUTAN_PAKET = Object.keys(PAKET);
+// Paket terkunci: isinya tidak ada di kode ini. Dimuat dari database hanya setelah pemilik masuk.
+export const TERKUNCI = { mlbb: { nama: 'Mobile Legends', ikon: '🎮' } };
+export function pasangPaket(id, isi) { if (isi) PAKET[id] = { id, ...TERKUNCI[id], ...susun({ lelang: '', penyusup: '', mungkin: '', ...isi }) }; else delete PAKET[id]; }
 // Setelan lama yang masih memakai paket terpisah diarahkan ke paket gabungan.
-export const rapikanPaket = (ids) => { const h = [...new Set(ids.map((x) => (PAKET_MENTAH[x] && PAKET_MENTAH[x].pai ? 'pai' : x)))].filter((x) => PAKET[x] || x === 'sendiri'); return h.length ? h : ['umum']; };
+export const rapikanPaket = (ids) => { const h = [...new Set(ids.map((x) => (PAKET_MENTAH[x] && PAKET_MENTAH[x].pai ? 'pai' : x)))].filter((x) => PAKET[x] || TERKUNCI[x] || x === 'sendiri'); return h.length ? h : ['umum']; };

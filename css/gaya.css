@@ -86,7 +86,10 @@ button.org:disabled{opacity:.4}
 .hitung .besar{font-size:88px}.hitung span{font-weight:600}
 .lawan{display:flex;justify-content:center;align-items:baseline;gap:10px}.lawan .besar{font-size:72px;color:var(--tema)}.lawan span{font-size:22px;font-weight:700;color:var(--redup)}
 .kunci{columns:2;column-gap:18px;padding-left:18px;font-size:15px;color:var(--tinta)}.kunci li{break-inside:avoid;padding:2px 0}
-.ik{border-radius:22%;vertical-align:middle;flex:none;object-fit:cover}.rahasia .ik{margin:0 auto}
+.ik{border-radius:22%;vertical-align:middle;flex:none;object-fit:cover}.rahasia .ik{margin:0 auto}img.ik{border-radius:10%}
+.pilah{display:grid;gap:6px;font-weight:600}.pilah input{width:100%;border:2px dashed #aeb8e6;border-radius:8px;padding:14px 10px;font-size:15px;font-weight:500}
+input[type=email],input[type=password]{width:100%;min-height:52px;border:2px solid #c9cfea;border-radius:8px;padding:10px 12px;background:#fff;color:var(--tinta);font-size:18px}
+code{overflow-wrap:anywhere;background:var(--abu);padding:3px 6px;border-radius:4px;user-select:all}
 .kunci .bergambar{list-style:none;margin-left:-18px;display:flex;align-items:center;gap:7px;padding:3px 0}
 .deret{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.peta{display:block;width:min(100%,220px);margin:14px auto 0}
 .kunci.satu{columns:1}

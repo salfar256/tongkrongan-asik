@@ -1,10 +1,9 @@
 // Ikon Mobile Legends. Semua ikon di bawah digambar sendiri untuk aplikasi ini, bukan aset resmi game.
 import { HERO } from './mlbb.js';
 
-// GAMBAR SENDIRI: simpan berkas di folder "gambar/", lalu daftarkan namanya di sini.
-// Pakailah gambar yang memang berhak Anda gunakan. Contoh:  'Layla': 'gambar/layla.webp',
-export const GAMBAR = {
-};
+// Foto (jika ada) datang dari paket terkunci milik pemilik, dikirim lewat room sebagai data gambar.
+export const kunciGambar = (n) => { const k = String(n).toLowerCase().replace(/[^a-z0-9]/g, ''); return { buffmerah: 'orangebuff', buffbiru: 'purplebuff' }[k] || k; };
+const sah = (u) => typeof u === 'string' && /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(u);
 
 const P = {
   T: ['#2f6fd6', '<path d="M12 2.5 20 5.5v6c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10v-6z" fill="#fff"/><path d="m7.5 10 4.5 3.5 4.5-3.5M8.5 14.5l3.5 2.700 3.5-2.700" stroke="C" stroke-width="2" fill="none"/>'],
@@ -51,8 +50,8 @@ const KECIL = Object.fromEntries(Object.entries(NAMA).map(([k, v]) => [k.toLower
 const svg = (k, uk) => { const [w, isi] = P[k]; return `<svg class="ik" width="${uk}" height="${uk}" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="-3" y="-3" width="30" height="30" fill="${w}"/>${isi.replaceAll('"C"', `"${w}"`)}</svg>`; };
 
 // Gambar untuk satu nama (hero, spell, item, objektif). Kosong jika tidak dikenal.
-export function gambarNama(n, uk = 24) {
-  if (GAMBAR[n]) return `<img class="ik" src="${encodeURI(GAMBAR[n]).replace(/"/g, '')}" width="${uk}" height="${uk}" alt="">`;
+export function gambarNama(n, uk = 24, foto = {}, ukFoto = uk) {
+  const f = foto[kunciGambar(n)]; if (sah(f)) return `<img class="ik" src="${f}" width="${ukFoto}" height="${ukFoto}" alt="">`;
   const h = HERO[n]; if (h) return svg(h[0], uk);
   const k = KECIL[String(n).toLowerCase()]; return k ? svg(k, uk) : '';
 }
@@ -64,8 +63,8 @@ ${[[28, 128], [28, 84], [72, 172], [116, 172], [66, 134]].map(([x, y]) => `<circ
 <path d="M14 160h28v28H14z" fill="#1f5eff" stroke="#fff" stroke-width="3"/><path d="M158 12h28v28h-28z" fill="#e3262f" stroke="#fff" stroke-width="3"/><path d="m60 52 9 9-9 9-9-9zM140 130l9 9-9 9-9-9z" fill="#ffd21e" stroke="#fff" stroke-width="2.5"/></svg>`;
 
 // Gambar pendamping pertanyaan.
-export function gambarSoal(q) {
-  if (/\bmap\b/i.test(q)) return petaBesar();
+export function gambarSoal(q, foto = {}) {
+  if (/\bmap\b/i.test(q)) return sah(foto.peta) ? `<img class="peta" src="${foto.peta}" alt="Peta">` : petaBesar();
   const deret = (a) => `<div class="deret">${a.map((k) => svg(k, 44)).join('')}</div>`;
   const r = { tank: 'T', fighter: 'F', assassin: 'A', mage: 'M', marksman: 'K', support: 'S' };
   const m = q.match(/hero (tank|fighter|assassin|mage|marksman|support)/i); if (m) return deret([r[m[1].toLowerCase()]]);

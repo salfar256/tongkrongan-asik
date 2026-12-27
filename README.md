@@ -20,13 +20,24 @@ Alamatnya: `https://salfar256.github.io/tongkrongan-asik/`
 
 Nilai `firebaseConfig` memang boleh publik. Yang menjaga data adalah Rules pada langkah 4.
 
+## 3. Paket Mobile Legends (terkunci)
+
+Soal dan gambarnya tidak ada di repo ini. Keduanya disimpan di Realtime Database dan hanya bisa dibuka satu akun pemilik.
+
+1. **Authentication > Sign-in method > Email/Password > Enable.**
+2. **Authentication > Users > Add user**, isi email dan password pemilik, lalu salin **User UID**-nya.
+3. **Realtime Database > Data**, tambahkan kunci `pemilik` di paling atas dengan nilai UID tadi.
+4. Pasang ulang [`database.rules.json`](database.rules.json) di tab **Rules**, lalu **Publish**.
+5. Di aplikasi (dari komputer), ketuk **Masuk sebagai pemilik**, lalu pilih folder MLBB dan berkas `soal-mlbb.json`.
+
+Isi folder yang dikenali: `Hero/`, `Item/`, `Spell/`, `Creep/`, dan `map-1....jpg`. Nama berkas = nama yang dipakai di soal.
+Paket hanya bisa dipilih di room yang dipimpin pemilik. Pemain lain hanya menerima gambar yang sedang dipakai di ronde itu.
+
 ## Menambah soal
 
 - **Lewat aplikasi:** di room, ketuk **Tulis soal**. Tersimpan di HP pemimpin room.
 - **Untuk semua orang:** ubah [`js/soal.js`](js/soal.js), satu baris satu soal. Formatnya dijelaskan di awal berkas.
 
-- **Hero baru Mobile Legends:** tambahkan di [`js/mlbb.js`](js/mlbb.js); kunci jawaban per role dan per huruf ikut berubah.
-- **Gambar sendiri:** ikon bawaan digambar khusus untuk aplikasi ini. Untuk memakai gambar yang berhak Anda gunakan, simpan di folder `gambar/` lalu daftarkan di `GAMBAR` pada [`js/gambar.js`](js/gambar.js).
 
 Setelah mengubah soal, jalankan `node test/simulasi.mjs` untuk memeriksa soal ganda dan jumlah kunci.
 
@@ -38,7 +49,8 @@ Kata rahasia dan tawaran dikunci oleh Rules: pemain lain tidak bisa membacanya. 
 | Berkas | Isi |
 |---|---|
 | `js/soal.js` | Bank soal semua paket |
-| `js/mlbb.js`, `js/gambar.js` | Data hero dan ikon Mobile Legends |
+| `js/pemilik.js` | Login pemilik dan unggah paket terkunci |
+| `js/mlbb.js`, `js/gambar.js` | Role hero dan ikon cadangan Mobile Legends |
 | `js/mesin.js` | Aturan, skor, dan pergantian fase |
 | `js/app.js` | Tampilan dan room |
 | `js/backend.js` | Firebase dan mode latihan |
