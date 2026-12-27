@@ -78,6 +78,7 @@ assert.equal(lelang([3, 3, 3, 3], ['tidak', 'tidak', 'tidak', 'ya']).skor.u0, -5
   assert.equal(g.S.ph, 'hasil'); assert.deepEqual(['u0', 'u1', 'u2', 'u3', 'u4'].map((u) => g.S.skor[u]), [5, 0, 4, 1, 0]); }
 { const g = siapkan('sapu', 3); g.sampai('sapu'); const pilih = (ok) => g.S.d.kotak.findIndex((x, i) => g.H.benar.includes(x) === ok && !(g.S.d.buka || {})['k' + i]); const [a, b, c] = g.S.d.urut;
   g.isi(b, pilih(true)); g.jalan(100); assert.equal(g.S.d.ke, 0, 'bukan gilirannya'); g.isi(a, pilih(true)); g.jalan(100); assert.equal(g.S.skor[a], 1); g.isi(b, pilih(false)); g.jalan(100); assert(g.S.d.gugur[b]); g.jalan(16000); assert(g.S.d.gugur[c]); assert.equal(g.S.ph, 'hasil'); assert.equal(g.S.skor[a], 4); }
+{ const fs = await import('node:fs'); const b = (f, r) => fs.readFileSync(new URL(f, import.meta.url), 'utf8').match(r)[1]; assert.equal(b('../js/app.js', /VERSI = (\d+)/), b('../sw.js', /tongkrongan-(\d+)/), 'versi app.js dan sw.js harus sama'); }
 console.log('aturan khusus: lolos');
 assert.deepEqual(peringkat({ a: 5, b: 5, c: 1 }, ['a', 'b', 'c']).map((x) => x.ke), [1, 1, 3]);
 console.log(`simulasi: ${tamat} game tamat; penyusup lolos ${lolos}, tertuduh ${kena}`);

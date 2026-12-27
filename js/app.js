@@ -11,6 +11,7 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const simpanan = { get(k, d) { try { return JSON.parse(localStorage['ta_' + k]) ?? d; } catch { return d; } }, set(k, v) { try { localStorage['ta_' + k] = JSON.stringify(v); } catch {} } };
 const AVATAR = ['😎', '🐯', '🐸', '🦊', '🐼', '🐙', '🦁', '🐵', '🐔', '🐱', '🦉', '🐢', '🐝', '🦖', '👻', '🤖', '🍜', '☕'];
+const VERSI = 10; // samakan dengan angka di sw.js
 const MAKS = 8, MIN = 3;
 const param = new URLSearchParams(location.search);
 
@@ -212,7 +213,7 @@ function vDepan() {
   <button class="tbl kuning" data-a="buat" ${L.sibuk ? 'disabled' : ''}>${L.sibuk ? 'Menyiapkan...' : 'Buat room baru'}</button>
   <button class="tbl polos" data-a="latihan">Latihan lawan bot</button>
   ${sudahDiatur() ? `<button class="tbl polos" style="box-shadow:none;font-size:15px;color:#c4cbf5" data-a="lembar" data-v="${L.pemilik ? 'kelola' : 'masuk'}">${L.pemilik ? 'Kelola paket Mobile Legends' : 'Masuk sebagai pemilik'}</button>` : ''}
-  </main></section>`;
+  <p class="ket tengah" style="font-size:13px">Versi ${VERSI}</p></main></section>`;
 }
 
 const tautan = () => location.origin + location.pathname + '?r=' + L.kode;
@@ -377,7 +378,7 @@ function cocokkan(a, b) {
 }
 let terakhir = '';
 function gambar() {
-  const html = (L.layar === 'depan' ? vDepan() : (L.putus ? '<p class="pita">Koneksi terputus. Mencoba menyambung lagi...</p>' : '') + (!L.meta ? '<p class="memuat">Masuk ke room...</p>' : L.S ? vMain() : vLobi())) + vLembar();
+  const html = (L.baru && !L.S ? '<button class="pita" data-a="perbarui" style="border:0;width:100%;min-height:48px">Ada versi baru. Ketuk untuk memperbarui.</button>' : '') + (L.layar === 'depan' ? vDepan() : (L.putus ? '<p class="pita">Koneksi terputus. Mencoba menyambung lagi...</p>' : '') + (!L.meta ? '<p class="memuat">Masuk ke room...</p>' : L.S ? vMain() : vLobi())) + vLembar();
   if (html === terakhir) return; terakhir = html;
   const t = document.createElement('div'); t.id = 'app'; t.innerHTML = html;
   cocokkan($('#app'), t); jam();
@@ -395,6 +396,7 @@ setInterval(jam, 100);
 
 // ---------- aksi
 const AKSI = {
+  perbarui: () => location.reload(),
   avatar(v) { L.avatar = v; simpanan.set('avatar', v); }, buat: buatRoom, gabung: () => gabung(L.kodeIsi), latihan,
   lembar(v) { L.ui.lembar = v || null; L.ui.yakin = null; if (v === 'sendiri') L.ui.sendiri = { ...teksSendiri() }; },
   masukPemilik() {
@@ -475,4 +477,16 @@ if (sudahDiatur() && simpanan.get('pemilik')) {
   gambar();
 }
 if (L.layar === 'depan' && lama && Date.now() - lama.t < 6 * 3600e3 && L.nama && sudahDiatur() && (!L.kodeIsi || L.kodeIsi === lama.kode)) gabung(lama.kode, true);
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// Pembaruan otomatis: di halaman depan langsung dimuat ulang, di room ditawarkan lewat tombol, saat bermain ditunda.
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || param.has('sw'))) {
+  const sw = navigator.serviceWorker; let pernah = !!sw.controller;
+  sw.addEventListener('controllerchange', () => {
+    if (!pernah) { pernah = true; return; }
+    if (L.layar === 'depan' && !L.ui.lembar && !L.sibuk) return location.reload();
+    L.baru = true; gambar();
+  });
+  sw.register('sw.js', { updateViaCache: 'none' }).then((r) => {
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); });
+    setInterval(() => r.update().catch(() => {}), 10 * 60e3);
+  }).catch(() => {});
+}
