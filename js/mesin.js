@@ -204,12 +204,10 @@ export function langkah(S, H, R, input, pemain, now) {
       if (habis || semua(S.ikut)) { fase(S, 'petunjuk', 30, now); return true; }
       return ubah;
     case 'petunjuk': {
-      const u = S.d.urut[S.d.giliran], lain = hadir.filter((x) => x !== u);
-      const mayoritas = (v) => lain.filter((x) => inp(x) === v).length > lain.length / 2;
-      const bicara = mayoritas('bicara');
-      if (!(habis || inp(u) !== undefined || !on(u) || bicara)) return false;
-      // Diam = waktu habis tanpa petunjuk, atau mayoritas menyatakan ia diam. HP terputus tidak dihukum.
-      if (on(u) && !bicara && (mayoritas('diam') || inp(u) === undefined)) S.d.diam = { ...(S.d.diam || {}), [u]: true };
+      const u = S.d.urut[S.d.giliran];
+      if (!(habis || inp(u) !== undefined || !on(u))) return false;
+      // Waktu habis tanpa menekan tombol: poin langsung dipotong. HP terputus tidak dihukum.
+      if (on(u) && inp(u) === undefined) { S.d.diam = { ...(S.d.diam || {}), [u]: ((S.d.diam || {})[u] || 0) + 1 }; tambah(S, u, -DENDA_DIAM); }
       S.d.giliran++;
       if (S.d.giliran >= S.d.urut.length) {
         if (S.d.putaran < S.d.putaranMax) { S.d.putaran++; S.d.giliran = 0; } else { fase(S, 'diskusi', 60, now); return true; }
@@ -279,7 +277,6 @@ function hitungPenyusup(S, H, inp, now) {
     if (ok) { tambah(S, u, 3); S.stat[u].lolos++; }
   }
   for (const [u, v] of Object.entries(d.pilih)) if (!H.penyusup.includes(u) && H.penyusup.includes(v)) { tambah(S, u, 2); S.stat[u].jeli++; }
-  for (const u of Object.keys(d.diam || {})) tambah(S, u, -DENDA_DIAM); // sekali per ronde
   fase(S, 'hasil', 30, now);
 }
 

@@ -34,7 +34,7 @@ for (let g = 0; g < 600; g++) {
     if (Math.random() < 0.02) { const u = 'u' + r(n); pemain[u].online = !pemain[u].online; }
     const u = S.ikut[r(n)], lain = S.ikut[r(n)];
     if (Math.random() < 0.5) {
-      const v = { tawar: r(30) - 3, taruhan: r(2) ? 'ya' : 'tidak', bukti: u === S.d.maju ? undefined : { n: r(8) }, putusan: r(2) ? 'ya' : 'tidak', petunjuk: u === S.d.urut?.[S.d.giliran] ? 1 : ['bicara', 'diam'][r(2)], tuduh: lain, pilih: lain, tebak: r(2) ? H.kata : 'x' }[S.ph];
+      const v = { tawar: r(30) - 3, taruhan: r(2) ? 'ya' : 'tidak', bukti: u === S.d.maju ? undefined : { n: r(8) }, putusan: r(2) ? 'ya' : 'tidak', petunjuk: u === S.d.urut?.[S.d.giliran] ? 1 : undefined, tuduh: lain, pilih: lain, tebak: r(2) ? H.kata : 'x' }[S.ph];
       if (S.ph !== 'bukti' || v) input[u] = { p: S.pid, v: v === undefined ? 1 : v, t: now };
     }
     const lama = S.ph;
@@ -61,12 +61,12 @@ assert.equal(lelang([3, 3, 3, 3], ['tidak', 'tidak', 'tidak', 'ya']).skor.u0, -5
 { const S = lelang([null, null, null, null], [null, null, null, null]); assert(S.d.batal && S.skor.u0 === 0, 'tanpa juri = batal'); }
 { const g = siapkan('lelang'); g.sampai('tawar'); g.isi('u0', 5); g.sampai('bukti'); g.pm.u0.online = false; g.jalan(1000); assert.equal(g.S.ph, 'bukti', 'layar penantang mati tidak menghentikan pembuktian'); }
 { const g = siapkan('penyusup'); g.sampai('petunjuk'); const [a, b, c, d, e] = g.S.d.urut;
-  g.jalan(31000); assert(g.S.d.diam[a], 'waktu habis = diam');
-  g.isi(b, 1); g.jalan(100); assert(!g.S.d.diam[b]);
-  for (const u of [a, b, d]) g.isi(u, 'bicara'); g.jalan(100); assert(!g.S.d.diam[c], 'lupa menekan, tetapi mayoritas mendengar');
-  for (const u of [a, b, c]) g.isi(u, 'diam'); g.jalan(100); assert.equal(g.S.d.giliran, 3); g.isi(d, 1); g.jalan(100); assert(g.S.d.diam[d], 'mengaku bicara, tetapi mayoritas menyatakan diam');
-  g.pm[e].online = false; g.jalan(100); assert(!g.S.d.diam[e], 'terputus tidak dihukum'); g.pm[e].online = true;
-  for (const u of g.S.d.urut) { g.isi(g.S.d.urut[g.S.d.giliran], 1); g.jalan(100); } g.sampai('hasil'); assert.equal(g.S.d.dapat[a], (g.H.penyusup.includes(a) ? 4 : 0) - 5); }
+  g.jalan(31000); assert.equal(g.S.skor[a], -5, 'langsung dipotong');
+  for (const u of [a, c, d, e]) g.isi(u, 'apa saja'); g.jalan(100); assert.equal(g.S.d.giliran, 1, 'pemain lain tidak bisa mengakhiri giliran');
+  g.isi(b, 1); g.jalan(100); assert.equal(g.S.skor[b], 0); g.isi(c, 1); g.jalan(100); g.isi(d, 1); g.jalan(100);
+  g.pm[e].online = false; g.jalan(100); assert.equal(g.S.skor[e], 0, 'terputus tidak dihukum'); g.pm[e].online = true;
+  g.jalan(31000); assert.equal(g.S.skor[a], -10, 'putaran kedua dihitung lagi');
+  for (const u of [b, c, d, e]) { g.isi(u, 1); g.jalan(100); } g.sampai('hasil'); assert.equal(g.S.d.dapat[a], (g.H.penyusup.includes(a) ? 4 : 0) - 10); }
 console.log('aturan khusus: lolos');
 assert.deepEqual(peringkat({ a: 5, b: 5, c: 1 }, ['a', 'b', 'c']).map((x) => x.ke), [1, 1, 3]);
 console.log(`simulasi: ${tamat} game tamat; penyusup lolos ${lolos}, tertuduh ${kena}`);
