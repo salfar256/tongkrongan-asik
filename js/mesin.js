@@ -1,0 +1,336 @@
+// MESIN GAME. Berjalan di HP pembuat room; HP lain hanya mengirim pilihan.
+// Tidak menyentuh tampilan, sehingga bisa diuji langsung lewat Node (test/simulasi.mjs).
+import { PAKET } from './soal.js';
+
+export const NAMA_GAME = { lelang: 'Lelang Nekat', penyusup: 'Penyusup', mungkin: 'Paling Mungkin' };
+export const RONDE = {
+  pendek: { mungkin: 3, penyusup: 2, lelang: 3 },
+  normal: { mungkin: 5, penyusup: 3, lelang: 5 },
+  panjang: { mungkin: 8, penyusup: 5, lelang: 8 },
+};
+export const BATAS_TAWAR = 20;
+const HADIAH = [5, 3, 2, 1];
+const D = 1000;
+
+export const acak = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// Longgar terhadap ejaan: "mubtada'" = "mubtada", "dzikir" = "zikir", "sholat" = "salat"
+export function rapikan(s) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '')
+    .replace(/sy|sh/g, 's').replace(/dz|zh/g, 'z').replace(/dh/g, 'd').replace(/ts|th/g, 't').replace(/kh/g, 'h').replace(/q/g, 'k').replace(/o/g, 'u')
+    .replace(/(.)\1+/g, '$1');
+}
+function jarak(a, b) {
+  let p = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1])); p = c; }
+  return p[b.length];
+}
+// Kata milik penyusup sendiri tidak pernah dianggap benar (mis. "taubat" vs "tobat" aman, "makmum" vs "imam" salah).
+export function tebakanBenar(tebak, jawab, kataSendiri = '') {
+  const t = rapikan(tebak), j = rapikan(jawab), s = rapikan(kataSendiri);
+  if (!t || t === s) return false;
+  if (t === j) return true;
+  return j.length >= 6 && jarak(t, j) <= 1 && jarak(t, s) > jarak(t, j);
+}
+
+export function ambilSoal(jenis, paketIds, jumlah, terpakai = new Set(), sendiri = []) {
+  // Bergiliran antar-paket supaya paket kecil tidak tenggelam oleh paket besar.
+  const kunci = (o) => jenis + ':' + (o.q || o.a + '|' + o.b);
+  const kolam = paketIds.map((id) => {
+    const p = id === 'sendiri' ? { nama: 'Soal Sendiri', [jenis]: sendiri } : PAKET[id];
+    return p ? { nama: p.nama, isi: acak(p[jenis] || []) } : { isi: [] };
+  }).filter((k) => k.isi.length);
+  const hasil = [], sudah = new Set();
+  for (const boleh of [(k) => !terpakai.has(k), () => true]) {
+    let maju = true;
+    while (hasil.length < jumlah && maju) {
+      maju = false;
+      for (const k of acak(kolam)) {
+        if (hasil.length >= jumlah) break;
+        const i = k.isi.findIndex((o) => { const x = kunci(o); return !sudah.has(x) && boleh(x); });
+        if (i < 0) continue;
+        const [o] = k.isi.splice(i, 1);
+        sudah.add(kunci(o)); hasil.push({ ...o, paket: k.nama, kunci: kunci(o) }); maju = true;
+      }
+    }
+  }
+  return acak(hasil);
+}
+
+export function mulai({ antrean, setelan, pemain, papan, terpakai, sendiri, now }) {
+  const r = RONDE[setelan.durasi] || RONDE.normal;
+  const uids = Object.keys(pemain).filter((u) => pemain[u].online !== false).sort((a, b) => (pemain[a].masuk || 0) - (pemain[b].masuk || 0));
+  const soal = {};
+  for (const g of antrean) soal[g] = ambilSoal(g, setelan.paket, r[g], terpakai, (sendiri || {})[g] || []);
+  antrean = antrean.filter((g) => soal[g].length);
+  if (!antrean.length) return null;
+  const S = {
+    antrean, gi: 0, ikut: uids, nama: {}, papan: papan || {}, stat: {}, bukti: +setelan.bukti || 30, pid: 0, now,
+  };
+  for (const u of uids) { S.nama[u] = { nama: pemain[u].nama, avatar: pemain[u].avatar }; S.papan[u] = S.papan[u] || 0; S.stat[u] = { nekat: 0, bual: 0, lolos: 0, jeli: 0, dipilih: 0 }; }
+  const H = { soal };
+  const R = {};
+  bukaGame(S, now);
+  return { S, H, R };
+}
+
+function fase(S, ph, detik, now, tahanPid) {
+  S.ph = ph; if (!tahanPid) S.pid++;
+  S.mulai = now; S.batas = detik ? now + detik * D : 0; S.siap = {};
+}
+function bukaGame(S, now) {
+  S.game = S.antrean[S.gi]; S.ronde = 0; S.skor = {}; S.d = {};
+  for (const u of S.ikut) S.skor[u] = 0;
+  fase(S, 'intro', 15, now);
+}
+
+function bukaRonde(S, H, R, now) {
+  S.ronde++;
+  const soal = H.soal[S.game][S.ronde - 1];
+  S.jumlah = H.soal[S.game].length;
+  for (const k of Object.keys(R)) delete R[k];
+  S.d = { paket: soal.paket };
+  if (S.game === 'lelang') {
+    S.d.q = soal.q; if (soal.n) S.d.n = soal.n;
+    if (H.beruntun >= 2 && H.terakhir) S.d.istirahat = H.terakhir;
+    fase(S, 'tawar', 20, now);
+  } else if (S.game === 'penyusup') {
+    const jml = S.ikut.length >= 7 ? 2 : 1;
+    const urut = acak(S.ikut);
+    H.penyusup = acak(S.ikut).slice(0, jml);
+    [H.kata, H.kataP] = Math.random() < 0.5 ? [soal.a, soal.b] : [soal.b, soal.a];
+    for (const u of S.ikut) R[u] = { kata: H.penyusup.includes(u) ? H.kataP : H.kata };
+    Object.assign(S.d, { jml, urut, giliran: 0, putaran: 1, putaranMax: S.ikut.length <= 6 ? 2 : 1 });
+    fase(S, 'kata', 20, now);
+  } else {
+    S.d.q = soal.q;
+    fase(S, 'pilih', 20, now);
+  }
+}
+
+const tambah = (S, u, n) => { S.skor[u] = (S.skor[u] || 0) + n; S.d.dapat = S.d.dapat || {}; S.d.dapat[u] = (S.d.dapat[u] || 0) + n; };
+const medianBawah = (a) => { a = [...a].sort((x, y) => x - y); return a.length ? a[Math.floor((a.length - 1) / 2)] : 0; };
+export const targetTawar = (d) => Math.min(d.n || BATAS_TAWAR, BATAS_TAWAR + 5);
+
+export function peringkat(skor, uids) {
+  const u = [...uids].sort((a, b) => (skor[b] || 0) - (skor[a] || 0));
+  return u.map((x) => ({ u: x, skor: skor[x] || 0, ke: u.findIndex((y) => (skor[y] || 0) === (skor[x] || 0)) + 1 }));
+}
+
+// Satu langkah. Mengembalikan true jika ada yang berubah. S, H, R diubah langsung.
+export function langkah(S, H, R, input, pemain, now) {
+  const inp = (u) => { const i = input && input[u]; return i && i.p === S.pid ? i.v : undefined; };
+  const jam = (u) => (input && input[u] && input[u].t) || 0;
+  const on = (u) => pemain[u] && pemain[u].online !== false;
+  const hadir = S.ikut.filter(on);
+  const habis = S.batas && now >= S.batas;
+  let ubah = false;
+  const tandai = (uids) => { for (const u of uids) if (inp(u) !== undefined && !S.siap[u]) { S.siap[u] = true; ubah = true; } };
+  const semua = (uids) => { const h = uids.filter(on); return h.length > 0 && h.every((u) => inp(u) !== undefined); };
+  const separuh = () => S.ikut.filter((u) => on(u) && inp(u) !== undefined).length > hadir.length / 2;
+
+  switch (S.ph) {
+    case 'intro':
+      tandai(S.ikut);
+      if (habis || semua(S.ikut)) { if (S.game === 'lelang') { H.terakhir = ''; H.beruntun = 0; } bukaRonde(S, H, R, now); return true; }
+      return ubah;
+
+    // ---------- LELANG NEKAT ----------
+    case 'tawar': {
+      const boleh = S.ikut.filter((u) => u !== S.d.istirahat);
+      tandai(boleh);
+      if (!(habis || semua(boleh))) return ubah;
+      const max = targetTawar(S.d);
+      const t = boleh.filter((u) => inp(u) !== undefined).map((u) => ({ u, n: Math.max(0, Math.min(max, Math.floor(+inp(u)) || 0)), t: jam(u) })).sort((a, b) => b.n - a.n || a.t - b.t);
+      S.d.tawar = t.map(({ u, n }) => ({ u, n }));
+      const juara = t.find((x) => x.n > 0 && on(x.u));
+      if (!juara) { S.d.lewat = true; H.beruntun = 0; H.terakhir = ''; fase(S, 'hasil', 12, now); return true; }
+      H.beruntun = H.terakhir === juara.u ? H.beruntun + 1 : 1; H.terakhir = juara.u;
+      S.d.maju = juara.u; S.d.target = juara.n;
+      fase(S, 'taruhan', 15, now);
+      return true;
+    }
+    case 'taruhan': {
+      const p = S.ikut.filter((u) => u !== S.d.maju);
+      tandai(p);
+      if (!(habis || semua(p))) return ubah;
+      H.taruhan = {}; for (const u of p) { const v = inp(u); if (v === 'ya' || v === 'tidak') H.taruhan[u] = v; }
+      const k = H.soal.lelang[S.ronde - 1];
+      if (k.k) for (const u of p) R[u] = { kunci: k.k, lengkap: !!k.n };
+      fase(S, 'siap', 4, now);
+      return true;
+    }
+    case 'siap': if (habis) { S.d.sah = 0; fase(S, 'bukti', S.bukti, now); return true; } return false;
+    case 'bukti':
+    case 'koreksi': {
+      const juri = S.ikut.filter((u) => u !== S.d.maju);
+      const isi = juri.map(inp).filter((v) => v && typeof v === 'object');
+      const sah = medianBawah(isi.map((v) => Math.max(0, +v.n || 0)).filter((n, _, a) => n > 0 || a.every((x) => x === 0)));
+      if (sah !== S.d.sah) { S.d.sah = sah; ubah = true; }
+      if (S.ph === 'bukti') {
+        if (habis || inp(S.d.maju) === 'stop' || sah >= S.d.target || !on(S.d.maju)) { fase(S, 'koreksi', 10, now, true); return true; }
+        return ubah;
+      }
+      for (const u of juri) { const ok = !!(inp(u) && inp(u).ok); if (ok !== !!S.siap[u]) { S.siap[u] = ok; ubah = true; } }
+      const hj = juri.filter(on);
+      if (!(habis || (hj.length && hj.every((u) => inp(u) && inp(u).ok)))) return ubah;
+      const ok = sah >= S.d.target;
+      S.d.ok = ok; tambah(S, S.d.maju, ok ? S.d.target : -S.d.target);
+      S.stat[S.d.maju][ok ? 'nekat' : 'bual']++;
+      S.d.taruhan = H.taruhan || {};
+      for (const [u, v] of Object.entries(S.d.taruhan)) if ((v === 'ya') === ok) tambah(S, u, 2);
+      const k = H.soal.lelang[S.ronde - 1]; if (k.k) S.d.kunci = k.k;
+      fase(S, 'hasil', 25, now);
+      return true;
+    }
+
+    // ---------- PENYUSUP ----------
+    case 'kata':
+      tandai(S.ikut);
+      if (habis || semua(S.ikut)) { fase(S, 'petunjuk', 25, now); return true; }
+      return ubah;
+    case 'petunjuk': {
+      const u = S.d.urut[S.d.giliran];
+      if (!(habis || inp(u) !== undefined || !on(u))) return false;
+      S.d.giliran++;
+      if (S.d.giliran >= S.d.urut.length) {
+        if (S.d.putaran < S.d.putaranMax) { S.d.putaran++; S.d.giliran = 0; } else { fase(S, 'diskusi', 60, now); return true; }
+      }
+      fase(S, 'petunjuk', 25, now);
+      return true;
+    }
+    case 'diskusi': tandai(S.ikut); if (habis || separuh()) { fase(S, 'tuduh', 20, now); return true; } return ubah;
+    case 'tuduh': {
+      tandai(S.ikut);
+      if (!(habis || semua(S.ikut))) return ubah;
+      const suara = {}, pilih = {};
+      for (const u of S.ikut) { const v = inp(u); if (v && v !== u && S.ikut.includes(v)) { suara[v] = (suara[v] || 0) + 1; pilih[u] = v; } }
+      const batas = [...S.ikut].map((u) => suara[u] || 0).sort((a, b) => b - a)[S.d.jml] || 0;
+      const tertuduh = S.ikut.filter((u) => (suara[u] || 0) > batas); // seri di garis batas = lolos
+      S.d.suara = suara; S.d.pilih = pilih; S.d.tertuduh = tertuduh;
+      const kena = tertuduh.filter((u) => H.penyusup.includes(u));
+      if (kena.some(on)) { S.d.penebak = kena; fase(S, 'tebak', 25, now); return true; }
+      hitungPenyusup(S, H, () => undefined, now);
+      return true;
+    }
+    case 'tebak':
+      tandai(S.d.penebak);
+      if (!(habis || semua(S.d.penebak))) return ubah;
+      hitungPenyusup(S, H, inp, now);
+      return true;
+
+    // ---------- PALING MUNGKIN ----------
+    case 'pilih': {
+      tandai(S.ikut);
+      if (!(habis || semua(S.ikut))) return ubah;
+      const suara = {}, pilih = {};
+      for (const u of S.ikut) { const v = inp(u); if (v && v !== u && S.ikut.includes(v)) { suara[v] = (suara[v] || 0) + 1; pilih[u] = v; } }
+      const top = Math.max(0, ...Object.values(suara));
+      const juara = top >= 2 ? S.ikut.filter((u) => suara[u] === top) : [];
+      for (const [u, v] of Object.entries(pilih)) if (juara.includes(v)) S.skor[u] = (S.skor[u] || 0) + 1; // siapa memilih siapa tidak dibuka
+      for (const u of juara) S.stat[u].dipilih++;
+      S.d.suara = suara; S.d.juara = juara;
+      fase(S, 'hasil', 25, now);
+      return true;
+    }
+
+    // ---------- UMUM ----------
+    case 'hasil':
+      tandai(S.ikut);
+      if (!(habis || separuh())) return ubah;
+      if (S.ronde < H.soal[S.game].length) { bukaRonde(S, H, R, now); return true; }
+      tutupGame(S, R, now);
+      return true;
+    case 'juara':
+      tandai(S.ikut);
+      if (!(habis || separuh())) return ubah;
+      if (S.gi + 1 < S.antrean.length) { S.gi++; bukaGame(S, now); } else fase(S, 'tamat', 0, now);
+      return true;
+    default: return false;
+  }
+}
+
+function hitungPenyusup(S, H, inp, now) {
+  const d = S.d;
+  d.penyusup = H.penyusup; d.kata = H.kata; d.kataP = H.kataP; d.tebakan = {};
+  for (const u of H.penyusup) {
+    if (!d.tertuduh.includes(u)) { tambah(S, u, 4); S.stat[u].lolos++; continue; }
+    const t = String(inp(u) || '').slice(0, 40);
+    const ok = tebakanBenar(t, H.kata, H.kataP);
+    d.tebakan[u] = { t, ok };
+    if (ok) { tambah(S, u, 3); S.stat[u].lolos++; }
+  }
+  for (const [u, v] of Object.entries(d.pilih)) if (!H.penyusup.includes(u) && H.penyusup.includes(v)) { tambah(S, u, 2); S.stat[u].jeli++; }
+  fase(S, 'hasil', 30, now);
+}
+
+function tutupGame(S, R, now) {
+  for (const k of Object.keys(R)) delete R[k];
+  const kali = S.antrean.length > 1 && S.gi === S.antrean.length - 1 ? 2 : 1;
+  const pr = peringkat(S.skor, S.ikut);
+  S.d = { kali, urutan: pr.map((x) => ({ ...x, hadiah: x.skor > 0 ? (HADIAH[x.ke - 1] || 0) * kali : 0 })) };
+  for (const x of S.d.urutan) S.papan[x.u] = (S.papan[x.u] || 0) + x.hadiah;
+  fase(S, 'juara', 30, now);
+}
+
+export function gelar(S) {
+  const G = [['nekat', 'Raja Nekat', 'paling sering membuktikan tawarannya'], ['bual', 'Omong Besar', 'paling sering gagal membuktikan'], ['lolos', 'Muka Tembok', 'penyusup paling licin'], ['jeli', 'Mata Elang', 'paling jeli mencium penyusup'], ['dipilih', 'Bintang Tongkrongan', 'paling sering ditunjuk ramai-ramai']];
+  const out = [];
+  for (const [k, n, ket] of G) {
+    const m = Math.max(0, ...S.ikut.map((u) => (S.stat[u] || {})[k] || 0));
+    if (m > 0) out.push({ gelar: n, ket, uids: S.ikut.filter((u) => S.stat[u][k] === m) });
+  }
+  return out;
+}
+
+// Firebase membuang objek/array kosong dan nilai null; pulihkan sebelum dipakai.
+export function pulihkan(S) {
+  if (!S) return S;
+  for (const k of ['siap', 'skor', 'papan', 'stat', 'nama', 'd']) S[k] = S[k] || {};
+  S.ikut = S.ikut || [];
+  if (['tuduh', 'tebak', 'hasil'].includes(S.ph)) for (const k of ['suara', 'pilih', 'tebakan', 'dapat']) S.d[k] = S.d[k] || {};
+  for (const k of ['tertuduh', 'juara', 'tawar']) S.d[k] = S.d[k] || [];
+  return S;
+}
+
+// Menjalankan mesin di atas backend. Hanya aktif di HP pembuat room.
+export class Penggerak {
+  constructor(be, kode) { this.be = be; this.r = 'rooms/' + kode; this.input = {}; this.pemain = {}; this.S = null; this.H = {}; this.R = {}; this.lepas = []; this.mati = false; }
+  async hidupkan() {
+    const [S, H, R] = await Promise.all(['state', 'host', 'rahasia'].map((x) => this.be.get(this.r + '/' + x)));
+    if (this.mati) return;
+    this.S = pulihkan(S); this.H = H || {}; this.R = R || {};
+    this.lepas.push(this.be.on(this.r + '/input', (v) => { this.input = v || {}; this.denyut(); }));
+    this.lepas.push(this.be.on(this.r + '/pemain', (v) => { this.pemain = v || {}; }));
+    this.jam = setInterval(() => this.denyut(), 250);
+  }
+  matikan() { this.mati = true; clearInterval(this.jam); this.lepas.forEach((f) => f()); this.lepas = []; }
+  denyut() {
+    if (this.mati || !this.S || this.sibuk) return;
+    const rLama = JSON.stringify(this.R), hLama = JSON.stringify(this.H);
+    if (langkah(this.S, this.H, this.R, this.input, this.pemain, this.be.now())) this.simpan(rLama !== JSON.stringify(this.R), hLama !== JSON.stringify(this.H));
+  }
+  simpan(r = true, h = true) {
+    const bersih = (x) => JSON.parse(JSON.stringify(x));
+    const m = { [this.r + '/state']: bersih(this.S) };
+    if (r) m[this.r + '/rahasia'] = bersih(this.R);
+    if (h) m[this.r + '/host'] = bersih(this.H);
+    return this.be.update(m).catch((e) => { console.warn('simpan gagal', e); });
+  }
+  async mulai(opsi) {
+    const x = mulai({ ...opsi, now: this.be.now() });
+    if (!x) return null;
+    this.S = x.S; this.H = x.H; this.R = x.R;
+    // pid melanjutkan waktu supaya input game lama tidak terbaca sebagai input game baru
+    this.S.pid = Math.floor(this.be.now() / 1000);
+    await this.simpan();
+    return x;
+  }
+  async keLobi() {
+    const papan = this.S ? this.S.papan : null;
+    this.S = null; this.H = {}; this.R = {};
+    const m = { [this.r + '/state']: null, [this.r + '/host']: null, [this.r + '/rahasia']: null, [this.r + '/input']: null };
+    if (papan) m[this.r + '/papan'] = papan;
+    await this.be.update(m);
+  }
+}

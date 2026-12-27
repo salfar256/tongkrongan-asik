@@ -1,0 +1,67 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$kode": {
+        ".write": "auth != null && $kode.matches(/^[A-Z]{4}$/) && ((!data.exists() && newData.child('meta/host').val() === auth.uid) || (data.child('meta/dibuat').val() < now - 43200000 && newData.child('meta/host').val() === auth.uid && newData.child('meta/dibuat').val() === now) || (data.child('meta/host').val() === auth.uid && !newData.exists()))",
+        "meta": {
+          ".read": "auth != null",
+          "host": {
+            ".write": "auth != null && newData.exists() && root.child('rooms/' + $kode + '/pemain/' + newData.val()).exists() && (data.val() === auth.uid || (newData.val() === auth.uid && root.child('rooms/' + $kode + '/pemain/' + data.val() + '/online').val() !== true))",
+            ".validate": "newData.isString()"
+          },
+          "dibuat": { ".validate": "newData.isNumber()" },
+          "$lain": { ".validate": false }
+        },
+        "pemain": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && ((auth.uid === $uid && root.child('rooms/' + $kode + '/meta').exists()) || (!newData.exists() && root.child('rooms/' + $kode + '/meta/host').val() === auth.uid))",
+            ".validate": "newData.hasChildren(['nama', 'avatar'])",
+            "nama": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 14" },
+            "avatar": { ".validate": "newData.isString() && newData.val().length <= 8" },
+            "online": { ".validate": "newData.isBoolean()" },
+            "masuk": { ".validate": "newData.isNumber()" },
+            "$lain": { ".validate": false }
+          }
+        },
+        "setelan": {
+          ".read": "auth != null",
+          ".write": "auth != null && root.child('rooms/' + $kode + '/meta/host').val() === auth.uid"
+        },
+        "papan": {
+          ".read": "auth != null",
+          ".write": "auth != null && root.child('rooms/' + $kode + '/meta/host').val() === auth.uid"
+        },
+        "state": {
+          ".read": "auth != null",
+          ".write": "auth != null && root.child('rooms/' + $kode + '/meta/host').val() === auth.uid"
+        },
+        "host": {
+          ".read": "auth != null && root.child('rooms/' + $kode + '/meta/host').val() === auth.uid",
+          ".write": "auth != null && root.child('rooms/' + $kode + '/meta/host').val() === auth.uid"
+        },
+        "rahasia": {
+          ".read": "auth != null && root.child('rooms/' + $kode + '/meta/host').val() === auth.uid",
+          ".write": "auth != null && root.child('rooms/' + $kode + '/meta/host').val() === auth.uid",
+          "$uid": { ".read": "auth != null && auth.uid === $uid" }
+        },
+        "input": {
+          ".read": "auth != null && root.child('rooms/' + $kode + '/meta/host').val() === auth.uid",
+          ".write": "auth != null && !newData.exists() && root.child('rooms/' + $kode + '/meta/host').val() === auth.uid",
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid && root.child('rooms/' + $kode + '/pemain/' + $uid).exists()",
+            ".validate": "newData.hasChildren(['p', 'v', 't'])",
+            "p": { ".validate": "newData.isNumber()" },
+            "t": { ".validate": "newData.val() === now" },
+            "v": { ".validate": "!newData.isString() || newData.val().length <= 60" },
+            "$lain": { ".validate": false }
+          }
+        },
+        "$lain": { ".validate": false }
+      }
+    }
+  }
+}
