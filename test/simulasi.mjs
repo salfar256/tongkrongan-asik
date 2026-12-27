@@ -1,17 +1,19 @@
 // Menjalankan ratusan game tanpa tampilan. Jalankan: node test/simulasi.mjs
 import assert from 'node:assert/strict';
-import { PAKET, URUTAN_PAKET, rapikanPaket, bacaLelang } from '../js/soal.js';
+import { JENIS, PAKET, URUTAN_PAKET, rapikanPaket, bacaLelang } from '../js/soal.js';
 import { mulai, langkah, pulihkan, tebakanBenar, ambilSoal, peringkat } from '../js/mesin.js';
 
 // --- bank soal
 let total = 0;
-for (const p of Object.values(PAKET)) for (const j of ['lelang', 'penyusup', 'mungkin']) {
-  const ids = p[j].map((o) => o.q || o.w.join()); total += ids.length;
+for (const p of Object.values(PAKET)) for (const j of JENIS) {
+  const ids = p[j].map((o) => o.q || (o.w ? o.w.join() : o.kat + o.a)); total += ids.length;
   assert.equal(new Set(ids).size, ids.length, 'soal ganda di ' + p.id);
   if (j === 'lelang') for (const o of p[j]) { assert(o.k.length >= 4 && o.n === o.k.length, 'kunci kurang: ' + o.q); assert.equal(new Set(o.k).size, o.n, 'kunci ganda: ' + o.q); }
+  if (j === 'sapu') for (const o of p[j]) assert(o.j.length >= 5 && !o.j.some((x) => o.k.includes(x)), 'jebakan: ' + o.q);
+  if (j === 'siapa') for (const o of p[j]) assert(o.p.length === 5 && o.l.length >= 5 && !o.l.includes(o.a), 'sosok: ' + o.a);
   if (j === 'penyusup') for (const o of p[j]) assert(o.w.length === 5 && new Set(o.w).size === 5, 'kelompok kata: ' + o.w);
 }
-for (const id of URUTAN_PAKET) console.log(id.padEnd(10), PAKET[id].lelang.length, PAKET[id].penyusup.length, PAKET[id].mungkin.length);
+for (const id of URUTAN_PAKET) console.log(id.padEnd(10), PAKET[id].lelang.length, PAKET[id].penyusup.length, PAKET[id].mungkin.length, 'siapa', PAKET[id].siapa.length, 'sapu', PAKET[id].sapu.length);
 console.log('total', total);
 assert.deepEqual(bacaLelang('A # x; y\nB\nC ## contoh\nD#2#p;q'), [{ q: 'A', n: 2, k: ['x', 'y'] }, { q: 'D', n: 2, k: ['p', 'q'] }]);
 assert(tebakanBenar('mubtada', "mubtada'", 'khabar')); assert(tebakanBenar('zikir', 'dzikir', 'shalawat')); assert(!tebakanBenar('', 'kopi')); assert(!tebakanBenar('teh', 'kopi', 'teh'));
@@ -27,7 +29,7 @@ let lolos = 0, kena = 0, tamat = 0;
 for (let g = 0; g < 600; g++) {
   const n = 3 + r(6), pemain = {}; for (let i = 0; i < n; i++) pemain['u' + i] = { nama: 'P' + i, avatar: 'x', masuk: i, online: true };
   let now = 1e6; const paket = URUTAN_PAKET.filter(() => r(2)); if (!paket.length) paket.push('umum');
-  let { S, H, R } = mulai({ antrean: g % 3 ? ['mungkin', 'penyusup', 'lelang'] : ['lelang'], setelan: { durasi: 'pendek', paket, bukti: 30 }, pemain, papan: null, terpakai: new Set(), now });
+  let { S, H, R } = mulai({ antrean: g % 3 ? ['mungkin', 'siapa', 'penyusup', 'sapu', 'lelang'] : [['lelang'], ['sapu'], ['siapa']][g % 9 / 3], setelan: { durasi: 'pendek', paket, bukti: 30 }, pemain, papan: null, terpakai: new Set(), now });
   const input = {}; let k = 0;
   while (S.ph !== 'tamat') {
     assert(++k < 20000, 'macet di ' + S.ph);
@@ -35,7 +37,7 @@ for (let g = 0; g < 600; g++) {
     if (Math.random() < 0.02) { const u = 'u' + r(n); pemain[u].online = !pemain[u].online; }
     const u = S.ikut[r(n)], lain = S.ikut[r(n)];
     if (Math.random() < 0.5) {
-      const v = { tawar: r(30) - 3, taruhan: r(2) ? 'ya' : 'tidak', bukti: u === S.d.maju ? undefined : { n: 1, c: [r(8), r(8)] }, putusan: r(2) ? 'ya' : 'tidak', petunjuk: u === S.d.urut?.[S.d.giliran] ? 1 : undefined, tuduh: lain, pilih: lain, tebak: r(2) ? H.kata : 'x' }[S.ph];
+      const v = { siapa: S.d.opsi && S.d.opsi[r(S.d.opsi.length)], sapu: r(16), tawar: r(30) - 3, taruhan: r(2) ? 'ya' : 'tidak', bukti: u === S.d.maju ? undefined : { n: 1, c: [r(8), r(8)] }, putusan: r(2) ? 'ya' : 'tidak', petunjuk: u === S.d.urut?.[S.d.giliran] ? 1 : undefined, tuduh: lain, pilih: lain, tebak: r(2) ? H.kata : 'x' }[S.ph];
       if (S.ph !== 'bukti' || v) input[u] = { p: S.pid, v: v === undefined ? 1 : v, t: now };
     }
     const lama = S.ph;
@@ -43,6 +45,7 @@ for (let g = 0; g < 600; g++) {
     if (S.ph === 'hasil' && lama !== 'hasil' && S.game === 'penyusup') { for (const x of H.penyusup) S.d.tertuduh.includes(x) ? kena++ : lolos++; assert.equal(H.penyusup.length, n >= 7 ? 2 : 1); assert(S.d.tertuduh.length <= S.d.jml); }
     if (!['hasil', 'juara', 'tamat'].includes(S.ph) && S.game === 'penyusup') assert(!JSON.stringify(S).includes('"penyusup":['), 'identitas bocor');
     if (S.ph === 'taruhan') { assert(S.d.target <= (S.d.n || 25)); assert.notEqual(S.d.maju, S.d.istirahat); }
+    if (['siapa', 'sapu'].includes(S.ph)) assert(!('jawaban' in S.d) && !('benar' in S.d) && !('jawab' in S.d && Object.keys(S.d.jawab).length), 'kunci bocor');
     S = pulihkan(fb(S)); H = fb(H); R = fb(R) || {};
     S.jumlah && assert(S.ronde <= S.jumlah);
   }
@@ -70,6 +73,11 @@ assert.equal(lelang([3, 3, 3, 3], ['tidak', 'tidak', 'tidak', 'ya']).skor.u0, -5
   for (const u of [b, c, d, e]) { g.isi(u, 1); g.jalan(100); } g.sampai('hasil'); assert.equal(g.S.d.dapat[a], (g.H.penyusup.includes(a) ? 4 : 0) - 10); }
 { const S = lelang([4, 3, 2, 1], ['ya', 'ya', 'ya', 'ya']); assert.deepEqual(S.d.tik, [0, 1, 2], 'jawaban diakui jika ditandai dua juri'); }
 { const g = siapkan('penyusup'); g.sampai('kata'); const x = g.H.penyusup[0]; assert.equal(g.H.pilihan.length, 4); assert(g.H.pilihan.includes(g.H.kata) && !g.H.pilihan.includes(g.H.kataP)); g.sampai('tuduh'); for (const u of g.S.ikut) g.isi(u, u === x ? g.S.ikut.find((y) => y !== x) : x); g.jalan(100); assert.equal(g.S.ph, 'tebak'); assert.equal(g.S.d.opsi.length, 4); g.isi(x, g.H.kata); const awal = g.S.skor[x]; g.jalan(100); assert.equal(g.S.skor[x], awal + 3); }
+{ const g = siapkan('siapa'); g.sampai('siapa'); const b = g.H.soal.siapa[0].a, x = g.S.d.opsi.find((o) => o !== b); assert.equal(g.S.d.opsi.length, 6);
+  g.isi('u0', b); g.isi('u1', x); g.jalan(100); g.isi('u1', b); g.jalan(9000); assert.equal(g.S.d.petunjuk.length, 2); g.isi('u2', b); g.jalan(100); for (let i = 0; i < 3; i++) g.jalan(9000); assert.equal(g.S.d.petunjuk.length, 5); g.isi('u3', b); g.jalan(100); g.jalan(12000);
+  assert.equal(g.S.ph, 'hasil'); assert.deepEqual(['u0', 'u1', 'u2', 'u3', 'u4'].map((u) => g.S.skor[u]), [5, 0, 4, 1, 0]); }
+{ const g = siapkan('sapu', 3); g.sampai('sapu'); const pilih = (ok) => g.S.d.kotak.findIndex((x, i) => g.H.benar.includes(x) === ok && !(g.S.d.buka || {})['k' + i]); const [a, b, c] = g.S.d.urut;
+  g.isi(b, pilih(true)); g.jalan(100); assert.equal(g.S.d.ke, 0, 'bukan gilirannya'); g.isi(a, pilih(true)); g.jalan(100); assert.equal(g.S.skor[a], 1); g.isi(b, pilih(false)); g.jalan(100); assert(g.S.d.gugur[b]); g.jalan(16000); assert(g.S.d.gugur[c]); assert.equal(g.S.ph, 'hasil'); assert.equal(g.S.skor[a], 4); }
 console.log('aturan khusus: lolos');
 assert.deepEqual(peringkat({ a: 5, b: 5, c: 1 }, ['a', 'b', 'c']).map((x) => x.ke), [1, 1, 3]);
 console.log(`simulasi: ${tamat} game tamat; penyusup lolos ${lolos}, tertuduh ${kena}`);

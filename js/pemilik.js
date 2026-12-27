@@ -15,7 +15,7 @@ export const lupakanPaket = () => pasangPaket('mlbb', null);
 
 export async function simpanSoal(fb, teks) {
   let x; try { x = JSON.parse(teks); } catch { throw new Error('Berkas soal bukan JSON yang benar.'); }
-  const s = {}; for (const k of ['lelang', 'penyusup', 'mungkin']) s[k] = typeof x[k] === 'string' ? x[k] : '';
+  const s = {}; for (const k of ['lelang', 'penyusup', 'mungkin', 'siapa']) s[k] = typeof x[k] === 'string' ? x[k] : '';
   if (!bacaLelang(s.lelang).length && !bacaPenyusup(s.penyusup).length && !bacaMungkin(s.mungkin).length) throw new Error('Berkas ini tidak berisi soal.');
   await fb.set(DI + '/soal', s);
 }

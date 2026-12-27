@@ -1,5 +1,5 @@
 import { PAKET, URUTAN_PAKET, TERKUNCI, rapikanPaket, bacaLelang, bacaPenyusup, bacaMungkin } from './soal.js';
-import { NAMA_GAME, RONDE, Penggerak, pulihkan, peringkat, gelar, targetTawar } from './mesin.js';
+import { NAMA_GAME, URUTAN_GAME, RONDE, Penggerak, pulihkan, peringkat, gelar, targetTawar } from './mesin.js';
 import { FirebaseBackend, MemoryBackend, sudahDiatur } from './backend.js';
 import { BOT, jalankanBot } from './bot.js';
 import { bunyi, bukaSuara, bisu, gantiBisu } from './suara.js';
@@ -15,7 +15,7 @@ const MAKS = 8, MIN = 3;
 const param = new URLSearchParams(location.search);
 
 const L = { layar: 'depan', nama: simpanan.get('nama', ''), avatar: simpanan.get('avatar', AVATAR[Math.floor(Math.random() * AVATAR.length)]), kodeIsi: (param.get('r') || '').toUpperCase().slice(0, 4), ui: {}, pemain: {}, papan: {}, lepas: [] };
-const SETELAN = { mode: 'campur', durasi: 'normal', bukti: 30, paket: ['umum'] };
+const SETELAN = { game: ['mungkin', 'penyusup', 'lelang'], durasi: 'normal', bukti: 30, paket: ['umum'] };
 
 // ---------- bantu
 function kabar(t, lama = 2800) { const k = $('#kabar'); k.textContent = t; k.classList.add('tampil'); clearTimeout(kabar.t); kabar.t = setTimeout(() => k.classList.remove('tampil'), lama); }
@@ -103,11 +103,12 @@ function pasang(kode) {
     if (L.pemain[aku()]) L.pernah = true;
     else if (L.pernah && !L.pergi) { keluar(true); kabar('Anda sudah tidak berada di room ini.'); }
   });
-  on('setelan', (v) => { L.setelan = { ...SETELAN, ...(v || {}) }; L.setelan.paket = rapikanPaket(Object.values(L.setelan.paket || ['umum'])); });
+  on('setelan', (v) => { L.setelan = { ...SETELAN, ...(v || {}) }; L.setelan.game = URUTAN_GAME.filter((x) => Object.values(L.setelan.game).includes(x)); L.setelan.paket = rapikanPaket(Object.values(L.setelan.paket || ['umum'])); });
   on('papan', (v) => { L.papan = v || {}; });
   on('state', (v) => {
     const lama = L.S; L.S = pulihkan(v);
     if (!v) L.kirim = null;
+    if (v && lama && v.ph === 'siapa' && lama.pid === v.pid && lama.d.petunjuk.length < v.d.petunjuk.length) bunyi('fase');
     if (v && (!lama || lama.pid !== v.pid || lama.ph !== v.ph)) faseBaru(L.S, lama);
   });
   on('gambar', (v) => { L.gambar = v || {}; });
@@ -154,18 +155,20 @@ function faseBaru(S, lama) {
   L.ui = { lembar: ['aturan'].includes(L.ui.lembar) ? L.ui.lembar : null };
   if (S.ph === 'tawar') L.ui.n = Math.min(5, targetTawar(S.d));
   const d = S.d;
-  if ((S.ph === 'petunjuk' && d.urut[d.giliran] === aku()) || (S.ph === 'siap' && d.maju === aku()) || (S.ph === 'tebak' && d.penebak.includes(aku()))) bunyi('giliran');
+  if (d.akhir && (S.ph === 'sapu' || (S.game === 'sapu' && S.ph === 'hasil'))) bunyi(d.akhir.ok ? 'fase' : 'gagal');
+  if (S.ph === 'sapu') { if (d.urut[d.ke] === aku()) setTimeout(() => bunyi('giliran'), 350); }
+  else if ((S.ph === 'petunjuk' && d.urut[d.giliran] === aku()) || (S.ph === 'siap' && d.maju === aku()) || (S.ph === 'tebak' && d.penebak.includes(aku()))) bunyi('giliran');
   else if (S.ph === 'hasil' && S.game === 'lelang' && !d.lewat) bunyi(d.batal ? 'fase' : d.ok ? 'menang' : 'gagal');
   else if (S.ph === 'juara' || S.ph === 'tamat') bunyi('menang');
   else if (!lama || lama.ph !== S.ph) bunyi('fase');
-  window.scrollTo(0, 0);
+  if (!(lama && lama.ph === 'sapu' && S.ph === 'sapu')) window.scrollTo(0, 0);
 }
 
 async function mulaiGame() {
   const online = urutPemain().filter((u) => L.pemain[u].online !== false);
   if (online.length < MIN) return kabar(`Minimal ${MIN} pemain. Paling seru 5-8 orang.`);
   if (!L.mesin || !L.setelan) return kabar('Sebentar, room sedang disiapkan.');
-  const antrean = L.setelan.mode === 'campur' ? ['mungkin', 'penyusup', 'lelang'] : [L.setelan.mode];
+  const antrean = L.setelan.game;
   const t = simpanan.get('terpakai', []);
   const pemain = Object.fromEntries(online.slice(0, MAKS).map((u) => [u, L.pemain[u]]));
   const x = await L.mesin.mulai({ antrean, setelan: L.setelan, pemain, papan: { ...L.papan }, terpakai: new Set(t), sendiri: soalSendiri() });
@@ -179,6 +182,8 @@ function ubahSetelan(x) { const s = { ...L.setelan, ...x }; L.setelan = s; simpa
 
 // ---------- tampilan
 const ATURAN = {
+  siapa: ['Petunjuk muncul satu per satu, dari sulit ke mudah.', 'Pilih jawaban kapan saja, tetapi <b>hanya sekali</b>.', 'Benar di petunjuk pertama <b>+5</b>, kedua +4, dan seterusnya sampai <b>+1</b>.', 'Salah: 0 poin.'],
+  sapu: ['Di papan ada jawaban benar dan jebakan.', 'Bergiliran ketuk satu jawaban yang benar. Benar: <b>+1</b>.', 'Salah atau kehabisan waktu: <b>gugur</b> di ronde itu.', 'Ronde selesai jika semua jawaban benar tersapu atau tinggal satu orang. Yang masih bertahan: <b>+3</b>.'],
   mungkin: ['Muncul satu pertanyaan "Siapa yang paling mungkin...?"', 'Pilih satu teman secara rahasia. Tidak boleh memilih diri sendiri.', 'Pilihanmu sama dengan suara terbanyak: <b>+1</b>.', 'Yang terpilih boleh membela diri.'],
   penyusup: ['Semua mendapat kata yang sama, kecuali penyusup yang katanya mirip. Penyusup <b>tidak diberi tahu</b>.', 'Bergiliran sebut satu petunjuk dengan suara. Jangan terlalu jelas! Setelah bicara, tekan tombolnya. Tidak menekan sampai waktu habis: <b>-5</b>.', 'Diskusi, lalu tuduh satu orang.', 'Tuduhan tepat: <b>+2</b>. Penyusup lolos: <b>+4</b>. Tertangkap tetapi memilih kata mayoritas dengan benar: <b>+3</b>.', 'Pemain 7-8 orang: ada <b>2 penyusup</b>.'],
   lelang: ['Tawar diam-diam: berapa jawaban yang sanggup kamu sebut?', 'Penawar tertinggi wajib maju. Yang lain bertaruh ia berhasil atau gagal.', 'Penantang menjawab dengan suara. Semua soal punya jawaban pasti, dan juri menandai yang disebut pada daftarnya.', 'Setelah itu semua juri memutuskan: berhasil atau belum. Suara terbanyak menang, dan <b>seri berarti berhasil</b>.', 'Berhasil: <b>+tawaran</b>. Gagal: <b>-tawaran</b>. Taruhan tepat: <b>+2</b>.'],
@@ -197,7 +202,7 @@ const skorList = (skor, dapat) => `<ul class="daftar">${peringkat(skor, L.S.ikut
 function vDepan() {
   return `<section class="layar"><header class="tenda" style="padding-bottom:44px"></header>
   <main class="isi masuk"><h1 class="judul"><span>Tongkrongan</span><span>Asik</span></h1>
-  <p class="ket tengah">Tiga game untuk 5-8 orang. Satu orang satu HP.</p>
+  <p class="ket tengah">Lima game untuk 5-8 orang. Satu orang satu HP.</p>
   <div class="spanduk" style="display:grid;gap:14px">
     <label class="kol">Nama panggilan<input id="nama" type="text" maxlength="14" autocomplete="nickname" data-i="nama" value="${esc(L.nama)}" placeholder="Misal: Budi"></label>
     <div class="avatar" role="group" aria-label="Pilih avatar">${AVATAR.map((a) => `<button data-a="avatar" data-v="${a}" aria-pressed="${a === L.avatar}">${a}</button>`).join('')}</div>
@@ -219,16 +224,15 @@ function vLobi() {
   const r = RONDE[s.durasi], ps = soalSendiri(), adaSendiri = ps.lelang.length + ps.penyusup.length + ps.mungkin.length;
   const cip = (a, v, t, on) => `<button class="cip" data-a="${a}" data-v="${v}" aria-pressed="${on}" ${kunci}>${t}</button>`;
   const papan = Object.values(L.papan).some((x) => x > 0);
-  const g = (id, nama, ket, kls) => `<button class="${kls}" data-a="mode" data-v="${id}" aria-pressed="${s.mode === id}" ${kunci}><b>${nama}</b><small>${ket}</small></button>`;
+  const g = (id, nama, ket, kls) => `<button class="${kls}" data-a="game" data-v="${id}" aria-pressed="${s.game.includes(id)}" ${kunci}><b>${s.game.includes(id) ? '✓ ' : ''}${nama}</b><small>${ket}</small></button>`;
   return `<section class="layar">${tenda('', L.be.lokal ? 'Latihan lawan bot' : 'Room ' + esc(L.kode), `${nOn} pemain`)}
   <main class="isi masuk">
   ${L.be.lokal ? '' : `<div class="spanduk kepala-kode"><div><p class="ket">Kode room</p><p class="besar">${esc(L.kode)}</p><button class="tbl hijau" style="margin-top:8px;font-size:17px;min-height:46px" data-a="bagikan">Bagikan tautan</button></div><div class="qr" role="img" aria-label="Kode QR untuk bergabung">${qr()}</div></div>`}
   ${orangGrid(ids, { kecil: (u) => (u === L.meta?.host ? 'Pemimpin' : L.pemain[u].online === false ? 'Terputus' : ''), aksi: (u) => h && u !== aku() && !L.be.lokal })}
   ${papan ? `<div class="spanduk"><h2 style="font-size:22px;margin-bottom:10px">Klasemen malam ini</h2><ul class="daftar">${peringkat(L.papan, ids).map((x) => `<li class="${x.u === aku() ? 'aku' : ''}"><em>${esc(L.pemain[x.u].avatar)}</em><span>${esc(L.pemain[x.u].nama)}</span><b class="n">${x.skor}</b></li>`).join('')}</ul>${h ? '<button class="tbl polos" style="margin-top:10px" data-a="resetPapan">Mulai klasemen dari nol</button>' : ''}</div>` : ''}
   <div class="spanduk">
-    <div class="setel"><h3>Permainan</h3><div class="dg">
-      ${g('campur', 'Mode Campur', `Ketiganya berurutan: ${r.mungkin} + ${r.penyusup} + ${r.lelang} ronde. Game terakhir poinnya dobel.`, '')}
-      ${g('lelang', 'Lelang Nekat', `Adu gengsi, ${r.lelang} ronde`, 'lelang')}${g('penyusup', 'Penyusup', `Saling curiga, ${r.penyusup} ronde`, 'penyusup')}${g('mungkin', 'Paling Mungkin', `Saling tunjuk, ${r.mungkin} ronde`, 'mungkin')}</div></div>
+    <div class="setel"><h3>Permainan (boleh lebih dari satu)</h3><div class="dg">
+      ${[['mungkin', 'Saling tunjuk'], ['siapa', 'Tebak dari petunjuk, makin cepat makin besar'], ['penyusup', 'Saling curiga'], ['sapu', 'Ketuk jawaban benar, hindari jebakan'], ['lelang', 'Adu gengsi']].map(([id, k]) => g(id, NAMA_GAME[id], `${k}. ${r[id]} ronde`, id)).join('')}</div><p class="ket" style="font-size:14px">${s.game.length > 1 ? `${s.game.length} game dimainkan berurutan. Game terakhir poinnya dobel.` : 'Pilih lebih dari satu untuk main berurutan.'}</p></div>
     <div class="setel"><h3>Paket soal</h3><div class="pilihan">${URUTAN_PAKET.map((id) => cip('paket', id, PAKET[id].ikon + ' ' + PAKET[id].nama, s.paket.includes(id))).join('')}${Object.entries(TERKUNCI).filter(([id]) => PAKET[id] || s.paket.includes(id)).map(([id, p]) => cip('paket', id, p.ikon + ' ' + p.nama, s.paket.includes(id))).join('')}${adaSendiri || s.paket.includes('sendiri') ? cip('paket', 'sendiri', '✍️ Soal Sendiri', s.paket.includes('sendiri')) : ''}</div>
       ${s.paket.includes('pai') ? `<p class="ket" style="font-size:14px">Pendidikan Agama Islam: ${PAKET.pai.bidang.join(', ')}.</p>` : ''}${h ? '<button class="tbl polos" data-a="lembar" data-v="sendiri">Tulis soal sendiri</button>' : ''}</div>
     <div class="setel"><h3>Durasi</h3><div class="pilihan">${['pendek', 'normal', 'panjang'].map((d) => cip('durasi', d, d[0].toUpperCase() + d.slice(1), s.durasi === d)).join('')}</div></div>
@@ -246,7 +250,20 @@ const tikSah = () => Object.values(L.S.d.tik || []);
 const daftarJuri = (k) => { const c = (kiriman() || {}).c || [], t = tikSah(); return `<div class="tanda ${k.some((x) => x.length > 24) ? 'satu' : ''}">${k.map((x, i) => `<button data-a="tik" data-v="${i}" aria-pressed="${c.includes(i)}" class="${t.includes(i) ? 'sah' : ''}">${ikon(x, 22, 36)}<span>${esc(x)}</span></button>`).join('')}</div>`; };
 const kataku = () => { const k = L.rahasia && L.rahasia.kata; if (!main() || !k) return ''; return `<button class="rahasia ${L.ui.lihat ? 'buka' : ''}" data-tahan aria-label="Tahan untuk melihat kata">${L.ui.lihat ? `<span>Katamu</span>${ikon(k, 72, 150)}<span class="besar">${esc(k)}</span>` : '<span class="besar" style="font-size:26px">Tahan untuk melihat katamu</span><span>Jangan sampai teman mengintip</span>'}</button>`; };
 
+const papanSapu = (S, usai) => { const d = S.d, bisa = !usai && d.urut[d.ke] === aku() && !sudah(), benar = Object.values(d.benar || {}); return `<div class="papan">${Object.values(d.kotak).map((x, i) => { const b = d.buka['k' + i], k = b ? (b.ok ? 'betul' : 'salah') : usai && benar.includes(i) ? 'luput' : ''; return `<button data-a="sapu" data-v="${i}" class="${k}" aria-pressed="${kiriman() === i}" ${b || !bisa ? 'disabled' : ''}>${ikon(x, 24, 44)}<span>${esc(x)}</span></button>`; }).join('')}</div>`; };
 const FASE = {
+  siapa(S) {
+    const d = S.d, p = Object.values(d.petunjuk), v = kiriman() ?? (L.akuPilih && L.akuPilih.p === S.pid ? L.akuPilih.v : undefined);
+    return { isi: `<div class="spanduk masuk"><span class="paket">${esc(d.paket)}</span><h2>Siapa atau apa aku?</h2><p class="ket" style="margin:4px 0 10px">Kategori: ${esc(d.kat)}. Jawab sekarang: <b>${6 - p.length} poin</b>.</p><ol class="aturan petunjuk">${p.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>
+      ${main() ? `<div class="papan dua-kolom">${Object.values(d.opsi).map((x) => `<button data-a="siapa" data-v="${esc(x)}" aria-pressed="${v === x}" ${sudah() ? 'disabled' : ''}>${ikon(x, 26, 44)}<span>${esc(x)}</span></button>`).join('')}</div><p class="ket tengah">${sudah() ? 'Jawabanmu terkunci. Menunggu yang lain...' : 'Hanya satu kesempatan. Salah berarti 0 poin.'}</p>` : ''}${orangGrid(S.ikut, { siap: 1 })}` };
+  },
+  sapu(S) {
+    const d = S.d, u = d.urut[d.ke], g = u === aku(), a = d.akhir;
+    return { isi: `<div class="spanduk masuk"><span class="paket">${esc(d.paket)}</span><h2 style="font-size:24px">${esc(d.q)}</h2><p class="ket" style="margin-top:6px">Tersisa <b>${d.sisa}</b> dari ${d.jumlah} jawaban benar.</p></div>
+      <p class="giliran ${g ? 'aku' : ''}">${g ? 'Giliranmu! Ketuk satu jawaban benar.' : `Giliran ${esc(org(u).avatar)} ${nm(u)}`}</p>${papanSapu(S)}
+      ${a ? `<p class="ket tengah">${nm(a.u)} ${a.ok ? 'benar, +1' : a.i === undefined ? 'kehabisan waktu dan gugur' : 'salah dan gugur'}.</p>` : ''}
+      ${orangGrid(d.urut, { kecil: (x) => (d.gugur[x] ? 'Gugur' : x === u ? 'Memilih' : 'Bertahan') })}` };
+  },
   intro(S) { return { isi: `<div class="spanduk masuk"><h2 style="font-size:40px;color:var(--tema);margin-bottom:12px">${NAMA_GAME[S.game]}</h2>${aturan(S.game)}</div>${S.antrean.length > 1 ? `<p class="ket tengah">Game ${S.gi + 1} dari ${S.antrean.length}${S.gi === S.antrean.length - 1 ? '. Poin klasemen dobel!' : ''}</p>` : ''}${orangGrid(S.ikut, { siap: 1 })}`, kaki: lanjut('Saya siap') }; },
   tawar(S) {
     const d = S.d, max = targetTawar(d), n = L.ui.n ?? 5, ist = d.istirahat === aku();
@@ -291,6 +308,8 @@ const FASE = {
     if (S.game === 'lelang') a = d.lewat ? '<div class="spanduk tengah"><div class="muka">😶</div><h2>Tidak ada yang berani!</h2><p class="ket">Ronde ini lewat tanpa poin.</p></div>'
       : d.batal ? `<div class="spanduk tengah"><div class="muka">⚖️</div><h2>Ronde batal</h2><p class="ket">Tidak ada juri yang memutuskan, jadi tidak ada poin yang berubah.</p></div>`
       : `<div class="spanduk tengah"><span class="cap ${d.ok ? 'ok' : 'no'}">${d.ok ? 'TERBUKTI!' : 'OMONG BESAR!'}</span><h2>${nm(d.maju)} ${d.ok ? 'berhasil' : 'belum berhasil'} menyebut ${d.target}</h2><p class="ket" style="margin-top:6px">${Object.keys(d.putusan || {}).length ? Object.entries(d.putusan).map(([u, v]) => `${nm(u)}: ${v === 'ya' ? 'berhasil' : 'belum'}`).join(', ') : 'Diputuskan dari hitungan juri.'}</p></div><div class="spanduk">${skorList(S.skor, d.dapat)}</div>${d.kunci ? kunciList(Object.values(d.kunci), tikSah()) : ''}`;
+    if (S.game === 'siapa') a = `<div class="spanduk tengah"><p class="ket">${esc(d.kat)}</p>${ikon(d.jawaban, 60, 90)}<h2 style="font-size:36px;color:var(--tema)">${esc(d.jawaban)}</h2></div><div class="spanduk"><ul class="daftar">${S.ikut.map((u) => { const j = d.jawab[u], ok = j && j.v === d.jawaban; return `<li class="${u === aku() ? 'aku' : ''}"><em>${esc(org(u).avatar)}</em><span>${nm(u)} <small>${j ? `${esc(j.v)}, petunjuk ke-${j.ke}` : 'tidak menjawab'}</small></span><b class="${ok ? 'plus' : 'min'}">${ok ? '+' + (6 - j.ke) : '0'}</b></li>`; }).join('')}</ul></div><div class="spanduk"><ol class="aturan">${Object.values(d.petunjuk).map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div><div class="spanduk">${skorList(S.skor, d.dapat)}</div>`;
+    if (S.game === 'sapu') a = `<div class="spanduk tengah"><h2>${d.selamat.length ? d.selamat.map(nm).join(', ') + (d.sisa > 0 ? ' bertahan terakhir!' : ' menyapu bersih!') : 'Semua gugur!'}</h2><p class="ket" style="margin-top:6px">${d.selamat.length ? 'Bonus bertahan +3.' : ''}</p></div><div class="spanduk"><p style="font-weight:600;margin-bottom:10px">${esc(d.q)}</p>${papanSapu(S, true)}</div><div class="spanduk">${skorList(S.skor, d.dapat)}</div>`;
     if (S.game === 'penyusup') a = `<div class="spanduk tengah"><div class="muka">${d.penyusup.map((u) => esc(org(u).avatar)).join('')}</div><h2>${d.penyusup.map(nm).join(' dan ')} penyusupnya!</h2><p style="margin-top:10px">Kata kalian: ${ikon(d.kata, 24, 56)} <b>${esc(d.kata)}</b><br>Kata penyusup: ${ikon(d.kataP, 24, 56)} <b>${esc(d.kataP)}</b></p>${d.penyusup.map((u) => { const t = d.tebakan[u]; return `<p class="ket" style="margin-top:6px">${nm(u)} ${!t ? 'lolos dari tuduhan.' : t.ok ? `tertangkap, tetapi menebak "${esc(t.t)}" dengan benar!` : t.t ? `tertangkap dan salah menebak "${esc(t.t)}".` : 'tertangkap.'}</p>`; }).join('')}${Object.keys(d.diam || {}).length ? `<p style="margin-top:8px;color:var(--merah2);font-weight:600">Diam saja: ${Object.entries(d.diam).map(([u, n]) => `${nm(u)} (-${5 * n})`).join(', ')}</p>` : ''}</div><div class="spanduk"><p class="ket" style="margin-bottom:8px">Siapa menuduh siapa</p><ul class="daftar">${Object.entries(d.pilih).map(([u, v]) => `<li><em>${esc(org(u).avatar)}</em><span>${nm(u)} <small>menuduh</small> ${nm(v)}</span><b>${d.penyusup.includes(v) ? '✓' : ''}</b></li>`).join('')}</ul></div><div class="spanduk">${skorList(S.skor, d.dapat)}</div>`;
     if (S.game === 'mungkin') {
       const cocok = L.pilihanku && L.pilihanku.ronde === S.ronde && L.pilihanku.gi === S.gi && d.juara.includes(L.pilihanku.v);
@@ -314,7 +333,7 @@ function vMain() {
   const kanan = S.ronde && !['intro', 'juara', 'tamat'].includes(S.ph) ? `Ronde ${S.ronde}/${S.jumlah}` : '';
   return `<section class="layar ${S.ph === 'tamat' ? '' : S.game}">${tenda(S.game, S.ph === 'tamat' ? 'Juara tongkrongan' : NAMA_GAME[S.game], kanan)}
   ${S.batas ? '<div class="jam" data-tetap role="timer"><i></i><b></b></div>' : ''}${main() ? '' : '<p class="pita" style="margin-top:8px">Game sedang berjalan. Kamu ikut di game berikutnya.</p>'}
-  <main class="isi" data-key="${S.pid}${S.ph}">${x.isi}</main>${x.kaki || ''}</section>`;
+  <main class="isi" data-key="${S.ph === 'sapu' ? S.gi + '0' + S.ronde : S.pid}${S.ph}">${x.isi}</main>${x.kaki || ''}</section>`;
 }
 
 function vLembar() {
@@ -329,7 +348,7 @@ function vLembar() {
     <button class="tbl kuning" data-a="masukPemilik" ${L.sibuk ? 'disabled' : ''}>${L.sibuk ? 'Memeriksa...' : 'Masuk'}</button>${tutup}`;
   if (l === 'kelola' && L.pemilik) { const p = L.pemilik, m = PAKET.mlbb, n = Object.keys(p.gambar || {}).length;
     isi = !p.ok ? `<h2>Akun ini belum menjadi pemilik</h2><p>Di Firebase, buka <b>Realtime Database &gt; Data</b>, lalu tambahkan <b>pemilik</b> dengan nilai:</p><p><code>${esc(p.uid)}</code></p><button class="tbl kuning" data-a="cekPemilik" ${L.sibuk ? 'disabled' : ''}>Periksa lagi</button><button class="tbl polos" data-a="keluarPemilik">Keluar dari akun</button>${tutup}`
-    : `<h2>Paket Mobile Legends</h2><p>${m.lelang.length + m.penyusup.length + m.mungkin.length} soal dan ${n} gambar tersimpan. Hanya akun ini yang bisa membukanya.</p>
+    : `<h2>Paket Mobile Legends</h2><p>${m.lelang.length + m.penyusup.length + m.mungkin.length + m.siapa.length} soal dan ${n} gambar tersimpan. Hanya akun ini yang bisa membukanya.</p>
       ${L.ui.proses ? `<p role="status"><b>${esc(L.ui.proses)}</b></p>` : `<label class="pilah">Masukkan gambar: pilih folder MLBB<input type="file" data-berkas="gambar" webkitdirectory multiple></label><label class="pilah">Masukkan soal: pilih berkas soal-mlbb.json<input type="file" data-berkas="soal" accept=".json,application/json"></label>`}
       <button class="tbl polos" data-a="keluarPemilik" ${L.ui.proses ? 'disabled' : ''}>Keluar dari akun</button>${tutup}`; }
   if (l === 'orang' && L.pemain[L.ui.org]) isi = `<h2>${esc(L.pemain[L.ui.org].avatar)} ${esc(L.pemain[L.ui.org].nama)}</h2><button class="tbl hijau" data-a="jadiHost" ${L.pemain[L.ui.org].online === false ? 'disabled' : ''}>Jadikan pemimpin room</button><button class="tbl merah" data-a="tendang">Keluarkan dari room</button>${tutup}`;
@@ -370,7 +389,7 @@ function jam() {
   if (j) { j.querySelector('i').style.transform = `scaleX(${Math.min(1, sisa / (S.batas - S.mulai))})`; const b = j.querySelector('b'); if (b.textContent !== String(dtk)) b.textContent = dtk; j.classList.toggle('genting', dtk <= 5); }
   const m = $('[data-mundur]'); if (m) m.textContent = Math.max(1, dtk);
   const kunci = S.pid + S.ph + dtk;
-  if (kunci !== detikLama) { detikLama = kunci; if (dtk > 0 && dtk <= 5 && ['bukti', 'siap', 'tawar', 'tuduh', 'pilih', 'petunjuk', 'putusan'].includes(S.ph)) bunyi('tik'); }
+  if (kunci !== detikLama) { detikLama = kunci; if (dtk > 0 && dtk <= 5 && ['bukti', 'siap', 'tawar', 'tuduh', 'pilih', 'petunjuk', 'putusan', 'siapa', 'sapu'].includes(S.ph)) bunyi('tik'); }
 }
 setInterval(jam, 100);
 
@@ -385,7 +404,7 @@ const AKSI = {
   cekPemilik: () => sibuk(async () => { await bukaPaketPemilik(); if (!L.pemilik.ok) kabar('Belum terbaca. Pastikan nilainya sama persis.'); }),
   keluarPemilik: () => sibuk(async () => { await L.fb.keluarAkun(); lupakanPaket(); L.pemilik = null; L.ui.lembar = null; simpanan.set('pemilik', null); }),
   suara: gantiBisu, mulai: () => sibuk(mulaiGame),
-  mode(v) { ubahSetelan({ mode: v }); }, durasi(v) { ubahSetelan({ durasi: v }); }, bukti(v) { ubahSetelan({ bukti: +v }); },
+  game(v) { let g = L.setelan.game; g = g.includes(v) ? g.filter((x) => x !== v) : URUTAN_GAME.filter((x) => x === v || g.includes(x)); if (!g.length) return kabar('Pilih minimal satu game.'); ubahSetelan({ game: g }); }, durasi(v) { ubahSetelan({ durasi: v }); }, bukti(v) { ubahSetelan({ bukti: +v }); },
   paket(v) { let p = L.setelan.paket; p = p.includes(v) ? p.filter((x) => x !== v) : [...p, v]; if (!p.length) return kabar('Pilih minimal satu paket soal.'); ubahSetelan({ paket: p }); },
 simpanSendiri() { simpanan.set('sendiri', L.ui.sendiri); const n = Object.values(soalSendiri()).flat().length; L.ui.lembar = null; const p = L.setelan.paket; if (n && !p.includes('sendiri')) ubahSetelan({ paket: [...p, 'sendiri'] }); if (!n && p.includes('sendiri')) ubahSetelan({ paket: p.length > 1 ? p.filter((x) => x !== 'sendiri') : ['umum'] }); const luput = baris(L.ui.sendiri.lelang) - soalSendiri().lelang.length; kabar(luput > 0 ? `${n} soal tersimpan. ${luput} soal Lelang Nekat dilewati karena belum ada jawabannya.` : `${n} soal tersimpan.`, luput > 0 ? 6000 : 2800); },
   orang(v) { L.ui.org = v; L.ui.lembar = 'orang'; },
@@ -399,6 +418,7 @@ simpanSendiri() { simpanan.set('sendiri', L.ui.sendiri); const n = Object.values
   kirim1() { kirim(1); }, stop() { if (L.ui.yakinStop) kirim('stop'); else L.ui.yakinStop = true; }, n(v) { L.ui.n = Math.max(0, Math.min(targetTawar(L.S.d), (L.ui.n ?? 5) + +v)); bunyi('ketuk'); },
   tawar() { kirim(L.ui.n ?? 5); }, putus(v) { bunyi('ketuk'); kirim(v); }, taruh(v) { if (!sudah()) kirim(v); },
   tik(v) { const i = +v, c = (kiriman() || {}).c || [], b = c.includes(i) ? c.filter((x) => x !== i) : [...c, i]; bunyi('ketuk'); kirim({ n: b.length, c: b }); },
+  siapa(v) { if (sudah()) return; bunyi('ketuk'); L.akuPilih = { p: L.S.pid, v }; kirim(v); }, sapu(v) { if (sudah()) return; kirim(+v); },
   tebakPilih(v) { bunyi('ketuk'); if (!sudah()) kirim(v); },
   pilih(v) { if (L.S.game === 'mungkin') L.pilihanku = { ronde: L.S.ronde, gi: L.S.gi, v }; bunyi('ketuk'); kirim(v); },
   tebak() { const t = (L.ui.tebak || '').trim(); if (!t) return kabar('Tulis tebakanmu dulu.'); kirim(t); },
@@ -407,7 +427,7 @@ async function bagi(text, url) {
   try { if (navigator.share) return await navigator.share(url ? { text, url } : { text }); } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(url ? text + '\n' + url : text); kabar('Tersalin. Tinggal tempel di grup.'); } catch { kabar(url || text, 6000); }
 }
-const AKSI_GAME = new Set(['kirim1', 'stop', 'n', 'tawar', 'taruh', 'tik', 'pilih', 'tebak', 'tebakPilih', 'putus']);
+const AKSI_GAME = new Set(['sapu', 'siapa', 'kirim1', 'stop', 'n', 'tawar', 'taruh', 'tik', 'pilih', 'tebak', 'tebakPilih', 'putus']);
 const kunciFase = () => (L.S ? L.S.pid + L.S.ph : '');
 document.addEventListener('pointerdown', () => { L.tekanDi = kunciFase(); }, true);
 document.addEventListener('click', (e) => {

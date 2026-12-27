@@ -24,6 +24,8 @@ export function jalankanBot(be, kode, cepat = 1) {
         case 'petunjuk': if (d.urut[d.giliran] === u) nanti(u, 1, 2500, 2000); break;
         case 'tuduh': case 'pilih': nanti(u, lain[r(lain.length)]); break;
         case 'tebak': if ((d.penebak || []).includes(u)) nanti(u, d.opsi ? d.opsi[r(d.opsi.length)] : 'entahlah', 2500); break;
+        case 'siapa': be.get(root + '/host').then((h) => { const b = h.soal.siapa[s.ronde - 1].a; nanti(u, () => (Math.random() < 0.55 ? b : d.opsi[r(d.opsi.length)]), 5000, 38000); }); break;
+        case 'sapu': if (d.urut[d.ke] === u) be.get(root + '/host').then((h) => { const buka = d.buka || {}, c = d.kotak.map((x, i) => i).filter((i) => !buka['k' + i]), b = c.filter((i) => h.benar.includes(d.kotak[i])); const p = Math.random() < 0.8 ? b : c; nanti(u, p[r(p.length)], 2000, 3000); }); break;
         case 'hasil': case 'juara': if (Math.random() < 0.34) nanti(u, 1, 9000, 6000); break;
       }
     }

@@ -3,11 +3,13 @@
 import { PAKET, TERKUNCI } from './soal.js';
 import { kunciGambar } from './gambar.js';
 
-export const NAMA_GAME = { lelang: 'Lelang Nekat', penyusup: 'Penyusup', mungkin: 'Paling Mungkin' };
+export const NAMA_GAME = { lelang: 'Lelang Nekat', penyusup: 'Penyusup', mungkin: 'Paling Mungkin', siapa: 'Siapa Aku?', sapu: 'Sapu Bersih' };
+export const URUTAN_GAME = ['mungkin', 'siapa', 'penyusup', 'sapu', 'lelang'];
+export const JEDA_PETUNJUK = 9;
 export const RONDE = {
-  pendek: { mungkin: 3, penyusup: 2, lelang: 3 },
-  normal: { mungkin: 5, penyusup: 3, lelang: 5 },
-  panjang: { mungkin: 8, penyusup: 5, lelang: 8 },
+  pendek: { mungkin: 3, siapa: 4, penyusup: 2, sapu: 2, lelang: 3 },
+  normal: { mungkin: 5, siapa: 7, penyusup: 3, sapu: 3, lelang: 5 },
+  panjang: { mungkin: 8, siapa: 12, penyusup: 5, sapu: 5, lelang: 8 },
 };
 export const BATAS_TAWAR = 20;
 const HADIAH = [5, 3, 2, 1];
@@ -44,7 +46,7 @@ function selangSeling(a) {
 
 export function ambilSoal(jenis, paketIds, jumlah, terpakai = new Set(), sendiri = []) {
   // Bergiliran antar-paket supaya paket kecil tidak tenggelam oleh paket besar.
-  const kunci = (o) => jenis + ':' + (o.q || o.w.join('|'));
+  const kunci = (o) => jenis + ':' + (o.q || (o.w ? o.w.join('|') : o.kat + '|' + o.a));
   const kolam = paketIds.map((id) => {
     const p = id === 'sendiri' ? { nama: 'Soal Sendiri', [jenis]: sendiri } : PAKET[id];
     return p ? { nama: p.nama, isi: selangSeling(p[jenis] || []) } : { isi: [] };
@@ -76,7 +78,7 @@ export function mulai({ antrean, setelan, pemain, papan, terpakai, sendiri, now 
   const S = {
     antrean, gi: 0, ikut: uids, nama: {}, papan: papan || {}, stat: {}, bukti: +setelan.bukti || 30, pid: 0, now,
   };
-  for (const u of uids) { S.nama[u] = { nama: pemain[u].nama, avatar: pemain[u].avatar }; S.papan[u] = S.papan[u] || 0; S.stat[u] = { nekat: 0, bual: 0, lolos: 0, jeli: 0, dipilih: 0 }; }
+  for (const u of uids) { S.nama[u] = { nama: pemain[u].nama, avatar: pemain[u].avatar }; S.papan[u] = S.papan[u] || 0; S.stat[u] = { nekat: 0, bual: 0, lolos: 0, jeli: 0, dipilih: 0, tahu: 0, sapu: 0 }; }
   const H = { soal };
   const R = {};
   bukaGame(S, now);
@@ -112,6 +114,17 @@ function bukaRonde(S, H, R, now) {
     for (const u of S.ikut) R[u] = { kata: H.penyusup.includes(u) ? H.kataP : H.kata };
     Object.assign(S.d, { jml, urut, giliran: 0, putaran: 1, putaranMax: S.ikut.length <= 6 ? 2 : 1 });
     fase(S, 'kata', 20, now);
+  } else if (S.game === 'siapa') {
+    H.jawab = {};
+    Object.assign(S.d, { kat: soal.kat, petunjuk: [soal.p[0]], opsi: acak([soal.a, ...acak(soal.l).slice(0, 5)]) });
+    fase(S, 'siapa', JEDA_PETUNJUK, now);
+  } else if (S.game === 'sapu') {
+    // Papan 12 atau 16 kotak: sebagian benar, sisanya jebakan. Kuncinya hanya disimpan di H.
+    const total = soal.k.length > 6 ? 16 : 12, benar = acak(soal.k).slice(0, 9), salah = acak(soal.j).slice(0, total - benar.length);
+    const kotak = acak([...benar, ...salah]);
+    H.benar = benar;
+    Object.assign(S.d, { q: soal.q, kotak, jumlah: benar.length, sisa: benar.length, urut: acak(S.ikut), ke: 0 });
+    fase(S, 'sapu', 20, now);
   } else {
     S.d.q = soal.q;
     fase(S, 'pilih', 20, now);
@@ -238,6 +251,42 @@ export function langkah(S, H, R, input, pemain, now) {
       hitungPenyusup(S, H, inp, now);
       return true;
 
+    // ---------- SIAPA AKU? ----------
+    case 'siapa': {
+      // Jawaban dikunci saat pertama masuk; nilainya 5 pada petunjuk pertama sampai 1 pada petunjuk terakhir.
+      H.jawab = H.jawab || {};
+      const soal = H.soal.siapa[S.ronde - 1], ke = S.d.petunjuk.length;
+      for (const u of S.ikut) { const v = inp(u); if (!H.jawab[u] && S.d.opsi.includes(v)) { H.jawab[u] = { v, ke }; S.siap[u] = true; ubah = true; } }
+      const beres = hadir.length > 0 && hadir.every((u) => H.jawab[u]);
+      if (!beres && !habis) return ubah;
+      if (!beres && ke < soal.p.length) { S.d.petunjuk = [...S.d.petunjuk, soal.p[ke]]; S.mulai = now; S.batas = now + (ke + 1 === soal.p.length ? 12 : JEDA_PETUNJUK) * D; return true; }
+      S.d.jawaban = soal.a; S.d.petunjuk = soal.p; S.d.jawab = H.jawab;
+      for (const [u, j] of Object.entries(H.jawab)) if (j.v === soal.a) { tambah(S, u, 6 - j.ke); S.stat[u].tahu++; }
+      fase(S, 'hasil', 20, now);
+      return true;
+    }
+
+    // ---------- SAPU BERSIH ----------
+    case 'sapu': {
+      S.d.buka = S.d.buka || {}; S.d.gugur = S.d.gugur || {};
+      const d = S.d, u = d.urut[d.ke], v = inp(u), i = Number.isInteger(v) && v >= 0 && v < d.kotak.length && !d.buka['k' + v] ? v : null;
+      if (i === null && !habis) return false;
+      const ok = i !== null && H.benar.includes(d.kotak[i]);
+      if (i !== null) d.buka['k' + i] = { u, ok };
+      d.akhir = { u, ok, ...(i !== null ? { i } : {}) };
+      if (ok) { tambah(S, u, 1); S.stat[u].sapu++; d.sisa--; } else d.gugur[u] = true;
+      const hidup = d.urut.filter((x) => !d.gugur[x]);
+      if (d.sisa <= 0 || hidup.length <= 1) {
+        for (const x of hidup) tambah(S, x, 3); // bonus bertahan
+        d.selamat = hidup; d.benar = d.kotak.map((x, n) => (H.benar.includes(x) ? n : -1)).filter((n) => n >= 0);
+        fase(S, 'hasil', 25, now);
+        return true;
+      }
+      do d.ke = (d.ke + 1) % d.urut.length; while (d.gugur[d.urut[d.ke]]);
+      fase(S, 'sapu', 15, now);
+      return true;
+    }
+
     // ---------- PALING MUNGKIN ----------
     case 'pilih': {
       tandai(S.ikut);
@@ -293,7 +342,7 @@ function tutupGame(S, R, now) {
 }
 
 export function gelar(S) {
-  const G = [['nekat', 'Raja Nekat', 'paling sering membuktikan tawarannya'], ['bual', 'Omong Besar', 'paling sering gagal membuktikan'], ['lolos', 'Muka Tembok', 'penyusup paling licin'], ['jeli', 'Mata Elang', 'paling jeli mencium penyusup'], ['dipilih', 'Bintang Tongkrongan', 'paling sering ditunjuk ramai-ramai']];
+  const G = [['nekat', 'Raja Nekat', 'paling sering membuktikan tawarannya'], ['bual', 'Omong Besar', 'paling sering gagal membuktikan'], ['lolos', 'Muka Tembok', 'penyusup paling licin'], ['jeli', 'Mata Elang', 'paling jeli mencium penyusup'], ['dipilih', 'Bintang Tongkrongan', 'paling sering ditunjuk ramai-ramai'], ['tahu', 'Si Paling Tahu', 'paling banyak menebak sosok'], ['sapu', 'Sapu Jagat', 'paling banyak menyapu jawaban']];
   const out = [];
   for (const [k, n, ket] of G) {
     const m = Math.max(0, ...S.ikut.map((u) => (S.stat[u] || {})[k] || 0));
@@ -308,7 +357,8 @@ export function pulihkan(S) {
   for (const k of ['siap', 'skor', 'papan', 'stat', 'nama', 'd']) S[k] = S[k] || {};
   S.ikut = S.ikut || [];
   if (['tuduh', 'tebak', 'hasil'].includes(S.ph)) for (const k of ['suara', 'pilih', 'tebakan', 'dapat']) S.d[k] = S.d[k] || {};
-  for (const k of ['tertuduh', 'juara', 'tawar']) S.d[k] = S.d[k] || [];
+  for (const k of ['buka', 'gugur', 'jawab']) if (['siapa', 'sapu'].includes(S.game)) S.d[k] = S.d[k] || {};
+  for (const k of ['tertuduh', 'juara', 'tawar', 'selamat', 'kotak']) S.d[k] = S.d[k] || [];
   return S;
 }
 
@@ -353,6 +403,7 @@ export class Penggerak {
   gambarUmum() {
     const g = {}, S = this.S; if (!this.pakaiFoto()) return g;
     if (S.game === 'lelang' && /\bmap\b/i.test(S.d.q || '') && this.foto('peta', 'b')) g.peta = this.foto('peta', 'b');
+    if (S.game === 'siapa' || S.game === 'sapu') for (const n of [...(S.d.opsi || []), ...(S.d.kotak || [])]) if (this.foto(n, 'k')) g[kunciGambar(n)] = this.foto(n, 'k');
     if (S.ph === 'tebak') for (const n of S.d.opsi || []) if (this.foto(n, 'k')) g[kunciGambar(n)] = this.foto(n, 'k');
     if (S.ph === 'hasil') for (const n of [S.d.kata, S.d.kataP, ...Object.values(S.d.kunci || {})]) if (n && this.foto(n, 'k')) g[kunciGambar(n)] = this.foto(n, 'k');
     return g;

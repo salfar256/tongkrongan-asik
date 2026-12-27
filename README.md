@@ -1,6 +1,6 @@
 # Tongkrongan Asik
 
-Tiga game tongkrongan untuk 5-8 orang (minimal 3), satu orang satu HP: **Lelang Nekat**, **Penyusup**, dan **Paling Mungkin**. Bisa dimainkan satu per satu atau berurutan lewat Mode Campur.
+Lima game tongkrongan untuk 5-8 orang (minimal 3), satu orang satu HP: **Paling Mungkin**, **Siapa Aku?**, **Penyusup**, **Sapu Bersih**, dan **Lelang Nekat**. Pilih satu atau beberapa sekaligus untuk dimainkan berurutan.
 
 Aplikasi web tanpa proses build. Latihan lawan bot langsung jalan; main online butuh Firebase (paket gratis Spark cukup).
 
