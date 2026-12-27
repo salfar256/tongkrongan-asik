@@ -304,7 +304,7 @@ export function pulihkan(S) {
 
 // Menjalankan mesin di atas backend. Hanya aktif di HP pembuat room.
 export class Penggerak {
-  constructor(be, kode) { this.be = be; this.r = 'rooms/' + kode; this.input = {}; this.pemain = {}; this.S = null; this.H = {}; this.R = {}; this.lepas = []; this.mati = false; this.gambar = null; this.gLama = '{}'; }
+  constructor(be, kode) { this.be = be; this.r = 'rooms/' + kode; this.input = {}; this.pemain = {}; this.S = null; this.H = {}; this.R = {}; this.lepas = []; this.mati = false; this.gambar = null; this.gLama = '[]'; }
   async hidupkan() {
     const [S, H, R] = await Promise.all(['state', 'host', 'rahasia'].map((x) => this.be.get(this.r + '/' + x)));
     if (this.mati) return;
@@ -358,7 +358,8 @@ export class Penggerak {
   async keLobi() {
     const papan = this.S ? this.S.papan : null;
     this.S = null; this.H = {}; this.R = {};
-    const m = { [this.r + '/state']: null, [this.r + '/host']: null, [this.r + '/rahasia']: null, [this.r + '/input']: null, [this.r + '/gambar']: null }; this.gLama = '{}';
+    const m = { [this.r + '/state']: null, [this.r + '/host']: null, [this.r + '/rahasia']: null, [this.r + '/input']: null };
+    if (this.gLama !== '[]') { m[this.r + '/gambar'] = null; this.gLama = '[]'; } // hanya jika paket bergambar pernah dipakai
     if (papan) m[this.r + '/papan'] = papan;
     await this.be.update(m);
   }
