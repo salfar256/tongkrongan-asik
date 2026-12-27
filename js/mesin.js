@@ -44,7 +44,7 @@ function selangSeling(a) {
 
 export function ambilSoal(jenis, paketIds, jumlah, terpakai = new Set(), sendiri = []) {
   // Bergiliran antar-paket supaya paket kecil tidak tenggelam oleh paket besar.
-  const kunci = (o) => jenis + ':' + (o.q || o.a + '|' + o.b);
+  const kunci = (o) => jenis + ':' + (o.q || o.w.join('|'));
   const kolam = paketIds.map((id) => {
     const p = id === 'sendiri' ? { nama: 'Soal Sendiri', [jenis]: sendiri } : PAKET[id];
     return p ? { nama: p.nama, isi: selangSeling(p[jenis] || []) } : { isi: [] };
@@ -107,7 +107,8 @@ function bukaRonde(S, H, R, now) {
     const jml = S.ikut.length >= 7 ? 2 : 1;
     const urut = acak(S.ikut);
     H.penyusup = acak(S.ikut).slice(0, jml);
-    [H.kata, H.kataP] = Math.random() < 0.5 ? [soal.a, soal.b] : [soal.b, soal.a];
+    [H.kata, H.kataP] = acak(soal.w);
+    H.pilihan = acak(soal.w.filter((x) => x !== H.kataP));
     for (const u of S.ikut) R[u] = { kata: H.penyusup.includes(u) ? H.kataP : H.kata };
     Object.assign(S.d, { jml, urut, giliran: 0, putaran: 1, putaranMax: S.ikut.length <= 6 ? 2 : 1 });
     fase(S, 'kata', 20, now);
@@ -118,7 +119,6 @@ function bukaRonde(S, H, R, now) {
 }
 
 const tambah = (S, u, n) => { S.skor[u] = (S.skor[u] || 0) + n; S.d.dapat = S.d.dapat || {}; S.d.dapat[u] = (S.d.dapat[u] || 0) + n; };
-const medianAtas = (a) => { a = [...a].sort((x, y) => x - y); return a.length ? a[Math.floor(a.length / 2)] : 0; };
 export const DENDA_DIAM = 5;
 export const targetTawar = (d) => Math.min(d.n || BATAS_TAWAR, BATAS_TAWAR + 5);
 
@@ -166,16 +166,19 @@ export function langkah(S, H, R, input, pemain, now) {
       if (!(habis || semua(p))) return ubah;
       H.taruhan = {}; for (const u of p) { const v = inp(u); if (v === 'ya' || v === 'tidak') H.taruhan[u] = v; }
       const k = H.soal.lelang[S.ronde - 1];
-      if (k.k) for (const u of p) R[u] = { kunci: k.k, lengkap: !!k.n };
+      for (const u of p) R[u] = { kunci: k.k };
       fase(S, 'siap', 4, now);
       return true;
     }
     case 'siap': if (habis) { S.d.sah = 0; fase(S, 'bukti', S.bukti, now); return true; } return false;
     case 'bukti': {
-      // Hitungan juri hanya panduan. Juri yang tidak menghitung tidak ikut menurunkan angka.
-      const isi = S.ikut.filter((u) => u !== S.d.maju).map(inp).filter((v) => v && typeof v === 'object').map((v) => +v.n || 0).filter((n) => n > 0);
-      const sah = medianAtas(isi);
-      if (sah !== S.d.sah) { S.d.sah = sah; ubah = true; }
+      // Juri menandai jawaban pada daftar kunci. Jawaban diakui jika ditandai minimal dua juri (satu jika yang menandai kurang dari tiga).
+      const n = H.soal.lelang[S.ronde - 1].k.length;
+      const isi = S.ikut.filter((u) => u !== S.d.maju).map(inp).filter((v) => v && v.c).map((v) => new Set(Object.values(v.c))).filter((c) => c.size);
+      const perlu = isi.length >= 3 ? 2 : 1, tik = [];
+      for (let i = 0; i < n; i++) if (isi.filter((c) => c.has(i)).length >= perlu) tik.push(i);
+      if (JSON.stringify(tik) !== JSON.stringify(S.d.tik || [])) { S.d.tik = tik; S.d.sah = tik.length; ubah = true; }
+      const sah = tik.length;
       if (habis || inp(S.d.maju) === 'stop' || sah >= S.d.target) { fase(S, 'putusan', 40, now); return true; }
       return ubah;
     }
@@ -187,7 +190,7 @@ export function langkah(S, H, R, input, pemain, now) {
       const suara = {}; for (const u of juri) { const v = inp(u); if (v === 'ya' || v === 'tidak') suara[u] = v; }
       const n = Object.values(suara), ya = n.filter((v) => v === 'ya').length;
       S.d.putusan = suara;
-      const k = H.soal.lelang[S.ronde - 1]; if (k.k) S.d.kunci = k.k;
+      const k = H.soal.lelang[S.ronde - 1]; S.d.kunci = k.k;
       if (!n.length && S.d.sah < S.d.target) { S.d.batal = true; fase(S, 'hasil', 25, now); return true; }
       const ok = n.length ? ya >= n.length - ya : true;
       S.d.ok = ok; tambah(S, S.d.maju, ok ? S.d.target : -S.d.target);
@@ -225,7 +228,7 @@ export function langkah(S, H, R, input, pemain, now) {
       const tertuduh = S.ikut.filter((u) => (suara[u] || 0) > batas); // seri di garis batas = lolos
       S.d.suara = suara; S.d.pilih = pilih; S.d.tertuduh = tertuduh;
       const kena = tertuduh.filter((u) => H.penyusup.includes(u));
-      if (kena.some(on)) { S.d.penebak = kena; fase(S, 'tebak', 25, now); return true; }
+      if (kena.some(on)) { S.d.penebak = kena; if (H.pilihan && H.pilihan.length >= 3) S.d.opsi = H.pilihan; fase(S, 'tebak', 25, now); return true; }
       hitungPenyusup(S, H, () => undefined, now);
       return true;
     }
@@ -272,7 +275,7 @@ function hitungPenyusup(S, H, inp, now) {
   for (const u of H.penyusup) {
     if (!d.tertuduh.includes(u)) { tambah(S, u, 4); S.stat[u].lolos++; continue; }
     const t = String(inp(u) || '').slice(0, 40);
-    const ok = tebakanBenar(t, H.kata, H.kataP);
+    const ok = d.opsi ? t === H.kata : tebakanBenar(t, H.kata, H.kataP);
     d.tebakan[u] = { t, ok };
     if (ok) { tambah(S, u, 3); S.stat[u].lolos++; }
   }
@@ -350,6 +353,7 @@ export class Penggerak {
   gambarUmum() {
     const g = {}, S = this.S; if (!this.pakaiFoto()) return g;
     if (S.game === 'lelang' && /\bmap\b/i.test(S.d.q || '') && this.foto('peta', 'b')) g.peta = this.foto('peta', 'b');
+    if (S.ph === 'tebak') for (const n of S.d.opsi || []) if (this.foto(n, 'k')) g[kunciGambar(n)] = this.foto(n, 'k');
     if (S.ph === 'hasil') for (const n of [S.d.kata, S.d.kataP, ...Object.values(S.d.kunci || {})]) if (n && this.foto(n, 'k')) g[kunciGambar(n)] = this.foto(n, 'k');
     return g;
   }

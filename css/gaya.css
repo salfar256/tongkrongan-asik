@@ -92,6 +92,11 @@ input[type=email],input[type=password]{width:100%;min-height:52px;border:2px sol
 code{overflow-wrap:anywhere;background:var(--abu);padding:3px 6px;border-radius:4px;user-select:all}
 .kunci .bergambar{list-style:none;margin-left:-18px;display:flex;align-items:center;gap:7px;padding:3px 0}
 .deret{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.peta{display:block;width:min(100%,220px);margin:14px auto 0}
+.kunci .disebut{font-weight:700;color:var(--hijau2)}
+.tanda{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tanda.satu{grid-template-columns:1fr}
+.tanda button{display:flex;align-items:center;gap:8px;min-height:50px;padding:8px 11px;border:2px solid transparent;border-radius:8px;background:#fff;color:var(--tinta);font-weight:600;font-size:15px;line-height:1.25;text-align:left}
+.tanda span{min-width:0;overflow-wrap:anywhere}.tanda [aria-pressed=true]{background:var(--kuning)}.tanda .sah{background:var(--hijau);color:#fff}.tanda .sah[aria-pressed=true]{border-color:var(--kuning)}
+.opsi{display:grid;gap:14px}.opsi .tbl[aria-pressed=true]:disabled{background:var(--kuning);color:var(--tinta)}
 .kunci.satu{columns:1}
 .daftar{display:grid;gap:6px;padding:0;list-style:none}
 .daftar li{display:flex;align-items:center;gap:10px;min-height:42px;padding:4px 10px;border-radius:6px;background:var(--abu);color:var(--tinta);font-weight:600}

@@ -1,118 +1,107 @@
 // BANK SOAL
 // Satu baris = satu soal. Tambah, ubah, atau hapus baris sesuka hati.
 //
-// lelang   : Pertanyaan # jumlah jawaban # kunci1; kunci2; ...
-//            Jumlah diisi hanya jika jawabannya terbatas (kuncinya lengkap) dan menjadi batas tawaran.
-//            Blok bertanda "pai: true" menjadi bidang ilmu di paket Pendidikan Agama Islam.
-//            Jika jumlah kosong, kunci dianggap "contoh jawaban".
-// penyusup : kata satu | kata dua
+// lelang   : Pertanyaan # jawaban1; jawaban2; ...
+//            SEMUA jawaban harus ditulis lengkap. Jumlahnya dihitung otomatis dan menjadi batas tawaran.
+//            Pertanyaan tanpa kunci diabaikan, supaya tidak ada soal terbuka.
+// penyusup : kata | kata | kata | kata | kata
+//            Kelompok kata yang sejenis (idealnya 5). Tiap ronde diambil dua, sisanya jadi pilihan tebakan.
 // mungkin  : lanjutan kalimat "Siapa yang paling mungkin ..."
+//
+// Blok bertanda "pai: true" menjadi bidang ilmu di paket Pendidikan Agama Islam.
 
 const PAKET_MENTAH = {
   umum: {
     nama: 'Umum', ikon: '☕',
     lelang: `
-Sebutkan merek mi instan
-Sebutkan nama kota di Jawa Barat##Bandung; Bogor; Bekasi; Depok; Cirebon; Sukabumi; Cimahi; Tasikmalaya; Banjar
-Sebutkan provinsi di Indonesia
-Sebutkan makanan yang digoreng
-Sebutkan jenis kerupuk atau keripik
-Sebutkan benda yang ada di warung kopi
-Sebutkan hewan berkaki empat
-Sebutkan buah yang berwarna kuning saat matang##Pisang; Mangga; Nanas; Pepaya; Lemon; Belimbing
-Sebutkan merek sepeda motor atau tipenya
-Sebutkan nama negara di Asia
-Sebutkan nama negara berawalan huruf M##Malaysia; Maroko; Mesir; Meksiko; Myanmar; Maladewa; Mongolia; Mali
-Sebutkan alasan orang telat datang
-Sebutkan aplikasi yang ada di HP kebanyakan orang
-Sebutkan jenis sambal
-Sebutkan alat dapur
-Sebutkan alat tukang bangunan
-Sebutkan makanan yang dibungkus daun##Lontong; Lemper; Nagasari; Pepes; Arem-arem; Tempe; Lepet; Ketupat
-Sebutkan nama jalan di sekitar sini
-Sebutkan pemain sepak bola dunia
-Sebutkan klub sepak bola Indonesia
-Sebutkan cabang olahraga yang memakai bola
-Sebutkan olahan ayam
-Sebutkan olahan singkong##Getuk; Combro; Misro; Tape; Keripik; Opak; Tiwul; Gaplek
-Sebutkan benda yang harus dicas
-Sebutkan kata yang berakhiran "-an"
-Sebutkan gaya andalan saat difoto
-Sebutkan profesi yang memakai seragam
-Sebutkan benda yang selalu hilang saat dicari
-Sebutkan minuman saset
-Sebutkan bumbu dapur
-Sebutkan sayuran berwarna hijau
-Sebutkan jenis ikan
-Sebutkan permainan tradisional##Congklak; Gobak sodor; Kelereng; Layangan; Egrang; Petak umpet; Engklek; Bentengan
-Sebutkan gunung di Indonesia
-Sebutkan pulau di Indonesia
-Sebutkan benda berbentuk bulat
-Sebutkan suara hewan sambil ditirukan
-Sebutkan alat musik
-Sebutkan jajanan masa kecil
-Sebutkan hal yang bikin emosi saat berkendara
-Sebutkan kalimat khas ibu-ibu saat marah
-Sebutkan isi tas ransel
-Sebutkan bahasa daerah di Indonesia
-Sebutkan pahlawan nasional
-Sebutkan warna selain merah, kuning, dan hijau
-Sebutkan nama teman yang pernah satu kelas denganmu
-Sebutkan tempat wisata di Bogor
-Sebutkan hewan yang bisa terbang
-Sebutkan kendaraan umum
-Sebutkan benda yang lebih kecil dari koin`,
+Sebutkan planet di tata surya # Merkurius; Venus; Bumi; Mars; Jupiter; Saturnus; Uranus; Neptunus
+Sebutkan tujuh benua # Asia; Afrika; Amerika Utara; Amerika Selatan; Antartika; Eropa; Australia
+Sebutkan lima samudra # Pasifik; Atlantik; Hindia; Arktik; Antarktika (Selatan)
+Sebutkan warna pelangi # Merah; Jingga; Kuning; Hijau; Biru; Nila; Ungu
+Sebutkan bulan Masehi yang berjumlah 31 hari # Januari; Maret; Mei; Juli; Agustus; Oktober; Desember
+Sebutkan bulan Masehi yang berjumlah 30 hari # April; Juni; September; November
+Sebutkan negara anggota ASEAN # Indonesia; Malaysia; Singapura; Thailand; Filipina; Brunei Darussalam; Vietnam; Laos; Myanmar; Kamboja; Timor Leste
+Sebutkan ibu kota negara ASEAN selain Indonesia # Kuala Lumpur; Singapura; Bangkok; Manila; Bandar Seri Begawan; Hanoi; Vientiane; Naypyidaw; Phnom Penh; Dili
+Sebutkan provinsi di Pulau Jawa # Banten; DKI Jakarta; Jawa Barat; Jawa Tengah; DI Yogyakarta; Jawa Timur
+Sebutkan provinsi di Pulau Sumatra dan sekitarnya # Aceh; Sumatera Utara; Sumatera Barat; Riau; Kepulauan Riau; Jambi; Bengkulu; Sumatera Selatan; Bangka Belitung; Lampung
+Sebutkan provinsi di Kalimantan # Kalimantan Barat; Kalimantan Tengah; Kalimantan Selatan; Kalimantan Timur; Kalimantan Utara
+Sebutkan provinsi di Sulawesi # Sulawesi Utara; Gorontalo; Sulawesi Tengah; Sulawesi Barat; Sulawesi Selatan; Sulawesi Tenggara
+Sebutkan provinsi di Tanah Papua # Papua; Papua Barat; Papua Barat Daya; Papua Tengah; Papua Pegunungan; Papua Selatan
+Sebutkan lima pulau terbesar di Indonesia # Papua; Kalimantan; Sumatra; Sulawesi; Jawa
+Sebutkan ibu kota provinsi di Pulau Jawa # Serang; Jakarta; Bandung; Semarang; Yogyakarta; Surabaya
+Sebutkan ibu kota provinsi di Pulau Sumatra dan sekitarnya # Banda Aceh; Medan; Padang; Pekanbaru; Tanjungpinang; Jambi; Bengkulu; Palembang; Pangkalpinang; Bandar Lampung
+Sebutkan ibu kota provinsi di Sulawesi # Manado; Gorontalo; Palu; Mamuju; Makassar; Kendari
+Sebutkan daerah berstatus kota di Jawa Barat # Bandung; Banjar; Bekasi; Bogor; Cimahi; Cirebon; Depok; Sukabumi; Tasikmalaya
+Sebutkan kecamatan di Kota Bogor # Bogor Utara; Bogor Selatan; Bogor Timur; Bogor Barat; Bogor Tengah; Tanah Sareal
+Sebutkan kabupaten dan kota di DI Yogyakarta # Sleman; Bantul; Gunungkidul; Kulon Progo; Kota Yogyakarta
+Sebutkan kabupaten dan kota di Banten # Kabupaten Lebak; Kabupaten Pandeglang; Kabupaten Serang; Kabupaten Tangerang; Kota Cilegon; Kota Serang; Kota Tangerang; Kota Tangerang Selatan
+Sebutkan presiden Indonesia dari pertama sampai kedelapan # Soekarno; Soeharto; B.J. Habibie; Abdurrahman Wahid; Megawati Soekarnoputri; Susilo Bambang Yudhoyono; Joko Widodo; Prabowo Subianto
+Sebutkan agama yang dilayani negara di Indonesia # Islam; Kristen; Katolik; Hindu; Buddha; Konghucu
+Sebutkan lambang sila-sila Pancasila # Bintang; Rantai; Pohon beringin; Kepala banteng; Padi dan kapas
+Sebutkan pahlawan revolusi # Ahmad Yani; Suprapto; M.T. Haryono; S. Parman; D.I. Panjaitan; Sutoyo; Pierre Tendean; K.S. Tubun; Katamso; Sugiyono
+Sebutkan pahlawan pada uang kertas rupiah emisi 2022 # Soekarno; Mohammad Hatta; Djuanda Kartawidjaja; Sam Ratulangi; Frans Kaisiepo; Idham Chalid; M.H. Thamrin; Tjut Meutia
+Sebutkan pecahan uang kertas rupiah emisi 2022 # 1.000; 2.000; 5.000; 10.000; 20.000; 50.000; 100.000
+Sebutkan delapan arah mata angin # Utara; Timur laut; Timur; Tenggara; Selatan; Barat daya; Barat; Barat laut
+Sebutkan tujuh bangun ruang dasar # Kubus; Balok; Prisma; Limas; Tabung; Kerucut; Bola
+Sebutkan delapan bangun datar dasar # Persegi; Persegi panjang; Segitiga; Jajargenjang; Trapesium; Belah ketupat; Layang-layang; Lingkaran
+Sebutkan bilangan prima di bawah 30 # 2; 3; 5; 7; 11; 13; 17; 19; 23; 29
+Sebutkan bilangan kuadrat dari 1 sampai 100 # 1; 4; 9; 16; 25; 36; 49; 64; 81; 100
+Sebutkan faktor dari 24 # 1; 2; 3; 4; 6; 8; 12; 24
+Sebutkan faktor dari 36 # 1; 2; 3; 4; 6; 9; 12; 18; 36
+Sebutkan kelipatan 7 dari 7 sampai 70 # 7; 14; 21; 28; 35; 42; 49; 56; 63; 70
+Sebutkan lambang bilangan Romawi # I; V; X; L; C; D; M
+Sebutkan satuan panjang dari kilometer sampai milimeter # Kilometer; Hektometer; Dekameter; Meter; Desimeter; Sentimeter; Milimeter
+Sebutkan satuan berat dari kilogram sampai miligram # Kilogram; Hektogram; Dekagram; Gram; Desigram; Sentigram; Miligram
+Sebutkan lima pancaindra # Penglihatan; Pendengaran; Penciuman; Pengecapan; Peraba
+Sebutkan lima rasa dasar yang dikenali lidah # Manis; Asin; Asam; Pahit; Gurih (umami)
+Sebutkan nama jari tangan # Ibu jari (jempol); Telunjuk; Jari tengah; Jari manis; Kelingking
+Sebutkan vitamin yang dibutuhkan tubuh # A; B; C; D; E; K
+Sebutkan jenis gigi manusia dewasa # Seri; Taring; Geraham depan; Geraham belakang
+Sebutkan golongan darah sistem ABO # A; B; AB; O
+Sebutkan kata tanya 5W1H dalam bahasa Indonesia # Apa; Siapa; Kapan; Di mana; Mengapa; Bagaimana
+Sebutkan hari pasaran Jawa # Legi; Pahing; Pon; Wage; Kliwon
+Sebutkan tokoh Pandawa Lima # Yudistira; Bima; Arjuna; Nakula; Sadewa
+Sebutkan Punakawan # Semar; Gareng; Petruk; Bagong
+Sebutkan jenis buah catur # Raja; Menteri (ratu); Benteng; Gajah; Kuda; Pion
+Sebutkan gaya renang yang dilombakan # Gaya bebas; Gaya punggung; Gaya dada; Gaya kupu-kupu
+Sebutkan warna cincin Olimpiade # Biru; Kuning; Hitam; Hijau; Merah
+Sebutkan tangga nada solmisasi # Do; Re; Mi; Fa; Sol; La; Si`,
     penyusup: `
-kopi | teh
-bakso | mi ayam
-nasi goreng | nasi uduk
-sate | cilok
-motor | sepeda
-angkot | bus
-bantal | guling
-sandal | sepatu
-payung | jas hujan
-sendok | garpu
-kipas angin | AC
-kasur | sofa
-gitar | ukulele
-hujan | gerimis
-pantai | kolam renang
-gunung | bukit
-kucing | kelinci
-ayam | bebek
-nyamuk | lalat
-cicak | tokek
-semangka | melon
-durian | nangka
-jeruk | lemon
-rendang | semur
-pempek | siomay
-martabak | terang bulan
-es teh | es jeruk
-kerupuk | keripik
-dompet | tas
-jam tangan | gelang
-kacamata | masker
-sabun | sampo
-sikat gigi | sisir
-cermin | jendela
-lampu | lilin
-pasar | minimarket
-sekolah | tempat les
-dokter | perawat
-polisi | satpam
-pilot | masinis
-sepak bola | futsal
-badminton | tenis meja
-layangan | drone
-ulang tahun | pernikahan
-WhatsApp | Telegram
-televisi | proyektor
-charger | power bank
-bensin | oli
-helm | topi
-mudik | liburan`,
+kopi | teh | susu | sirup | jus jeruk
+bakso | mi ayam | soto | siomay | bubur ayam
+nasi goreng | nasi uduk | nasi kuning | nasi padang | nasi bakar
+sate | rendang | ayam geprek | pecel lele | gulai
+bakwan | tempe goreng | pisang goreng | risol | cireng
+martabak manis | martabak telur | pancong | serabi | donat
+semangka | melon | pepaya | nanas | mangga
+durian | nangka | cempedak | salak | rambutan
+motor | sepeda | mobil | becak | skuter
+angkot | bus | kereta api | ojek | taksi
+pesawat | helikopter | kapal laut | perahu | balon udara
+bantal | guling | selimut | kasur | tikar
+sandal | sepatu | kaus kaki | sepatu bola | sandal jepit
+topi | helm | peci | kerudung | bandana
+payung | jas hujan | jaket | sweter | rompi
+sendok | garpu | pisau | sumpit | centong
+panci | wajan | teko | baskom | rantang
+kipas angin | AC | kulkas | rice cooker | setrika
+sabun | sampo | pasta gigi | deterjen | parfum
+gitar | biola | piano | suling | angklung
+hujan | gerimis | badai | kabut | pelangi
+pantai | danau | sungai | air terjun | kolam renang
+gunung | bukit | lembah | gua | hutan
+kucing | kelinci | hamster | anjing | musang
+ayam | bebek | angsa | burung puyuh | kalkun
+nyamuk | lalat | kecoak | semut | lebah
+harimau | singa | macan tutul | serigala | beruang
+pasar | minimarket | warung | mal | koperasi
+dokter | perawat | apoteker | bidan | dokter gigi
+polisi | tentara | satpam | pemadam kebakaran | tim SAR
+sepak bola | futsal | voli | basket | takraw
+badminton | tenis | tenis meja | padel | biliar
+layangan | kelereng | gasing | congklak | egrang
+televisi | radio | laptop | proyektor | tablet
+charger | power bank | earphone | speaker | kabel data`,
     mungkin: `
 nyasar padahal pakai Maps
 bilang "otw" padahal masih di kasur
@@ -169,64 +158,42 @@ memenangkan permainan ini`,
   pesantren: {
     nama: 'Pondok Pesantren', ikon: '🕌',
     lelang: `
-Sebutkan barang wajib di lemari santri##Sarung; Peci; Kitab; Sabun; Sajadah; Mukena; Baju koko; Al-Qur'an
-Sebutkan alasan santri terlambat ke masjid
-Sebutkan alasan santri izin pulang
-Sebutkan kitab yang dikaji di pesantren##Safinatun Najah; Jurumiyah; Ta'lim Muta'allim; Fathul Qarib; Bulughul Maram; Alfiyah; Tafsir Jalalain
-Sebutkan jabatan pengurus pondok##Lurah; Keamanan; Kebersihan; Pendidikan; Bendahara; Sekretaris; Kesehatan; Ubudiyah
-Sebutkan pondok pesantren di Indonesia##Lirboyo; Tebuireng; Sidogiri; Gontor; Ploso; Tambakberas; Sarang; Cipasung; Buntet; Krapyak
-Sebutkan lauk khas dapur pondok##Tempe; Tahu; Telur; Ikan asin; Sayur asem; Sambal; Kerupuk
-Sebutkan kegiatan santri dari bangun sampai tidur
-Sebutkan jenis takziran atau hukuman mendidik di pondok##Membersihkan kamar mandi; Menulis istighfar; Berdiri; Membaca Al-Qur'an; Menyapu halaman; Hafalan
-Sebutkan barang yang sering tertukar di pondok##Sandal; Sarung; Gayung; Sabun; Peci; Ember
-Sebutkan shalawat atau pembacaan maulid##Shalawat Nariyah; Shalawat Badar; Simtudduror; Barzanji; Diba'; Burdah; Thibbil Qulub
-Sebutkan benda yang ada di masjid
-Sebutkan nama kamar atau asrama yang cocok untuk pondok
-Sebutkan benda yang ada di kamar santri
-Sebutkan kegiatan malam Jumat di pondok##Yasinan; Tahlilan; Maulidan; Muhadharah; Ziarah; Shalawatan; Istighasah
-Sebutkan lomba saat Hari Santri##Baca kitab; Hafalan nadhom; Pidato; Hadrah; Kaligrafi; Cerdas cermat; Adzan; Futsal sarung
-Sebutkan sebutan untuk pengasuh atau guru di pesantren##Kiai; Nyai; Gus; Ning; Ustaz; Ustazah; Abah; Umi; Ajengan; Buya
-Sebutkan makanan yang biasa dibawa saat kunjungan wali santri
-Sebutkan hal yang dilakukan santri saat listrik padam
-Sebutkan metode belajar di pesantren##Bandongan; Sorogan; Musyawarah; Hafalan; Bahtsul masail; Lalaran; Muthala'ah
-Sebutkan nasihat kiai yang paling kamu ingat
-Sebutkan barang yang disita keamanan pondok
-Sebutkan hal yang dirindukan setelah lulus dari pondok
-Sebutkan kosakata bahasa Arab benda di kelas##Kitabun; Qalamun; Sabburatun; Kursiyyun; Maktabun; Babun; Nafidzatun
-Sebutkan kalimat khas pengurus saat membangunkan santri
-Sebutkan jajanan favorit di koperasi pondok
-Sebutkan cara menghilangkan kantuk saat ngaji`,
+Sebutkan lima unsur pesantren menurut Zamakhsyari Dhofier # Pondok; Masjid; Santri; Pengajaran kitab kuning; Kiai
+Sebutkan lima jiwa pondok (Panca Jiwa) # Keikhlasan; Kesederhanaan; Berdikari; Ukhuwah Islamiyah; Kebebasan
+Sebutkan syarat mencari ilmu dalam Ta'limul Muta'allim # Cerdas; Semangat; Sabar; Biaya (bekal); Petunjuk guru; Waktu yang lama
+Sebutkan sikap Aswaja An-Nahdliyah # Tawassuth; Tasamuh; Tawazun; I'tidal
+Sebutkan lima prinsip Mabadi Khaira Ummah # Ash-Shidqu; Al-Amanah wal Wafa' bil 'Ahdi; Al-'Adalah; At-Ta'awun; Al-Istiqamah
+Sebutkan badan otonom NU berbasis usia # Muslimat; Fatayat; GP Ansor; PMII; IPNU; IPPNU
+Sebutkan shalat fardhu dalam sehari semalam # Subuh; Zhuhur; Ashar; Maghrib; Isya
+Sebutkan nama hari dalam bahasa Arab # Al-Ahad; Al-Itsnain; Ats-Tsulatsa'; Al-Arbi'a'; Al-Khamis; Al-Jumu'ah; As-Sabt
+Sebutkan bilangan 1 sampai 10 dalam bahasa Arab # Wahid; Itsnani; Tsalatsah; Arba'ah; Khamsah; Sittah; Sab'ah; Tsamaniyah; Tis'ah; 'Asyarah
+Sebutkan huruf hijaiyah (28 huruf) # Alif; Ba'; Ta'; Tsa'; Jim; Ha (pedas); Kha'; Dal; Dzal; Ra'; Zay; Sin; Syin; Shad; Dhad; Tha'; Zha'; 'Ain; Ghain; Fa'; Qaf; Kaf; Lam; Mim; Nun; Wawu; Ha'; Ya'
+Sebutkan harakat dan tanda baca Arab # Fathah; Kasrah; Dhammah; Sukun; Tasydid; Fathatain; Kasratain; Dhammatain
+Sebutkan bulan haram (yang dimuliakan) # Dzulqa'dah; Dzulhijjah; Muharram; Rajab
+Sebutkan malam ganjil sepuluh hari terakhir Ramadhan # Malam 21; Malam 23; Malam 25; Malam 27; Malam 29
+Sebutkan hari yang diharamkan berpuasa # Idul Fitri; Idul Adha; 11 Dzulhijjah; 12 Dzulhijjah; 13 Dzulhijjah
+Sebutkan tujuh lagu tilawah (nagham) # Bayyati; Shaba; Hijaz; Nahawand; Rast; Sika; Jiharkah
+Sebutkan tujuh gaya khat dalam lomba kaligrafi # Naskhi; Tsuluts; Farisi; Diwani; Diwani Jali; Kufi; Riq'ah
+Sebutkan jenjang madrasah formal dari dasar sampai menengah # MI; MTs; MA; MAK`,
     penyusup: `
-santri | siswa
-kiai | ustaz
-sarung | mukena
-peci | sorban
-asrama | kos
-ngaji bandongan | sorogan
-kitab kuning | buku pelajaran
-masjid | musala
-adzan | iqamah
-wudhu | tayamum
-khataman | tasyakuran
-haul | maulid
-hadrah | qasidah
-takziran | piket
-keamanan | kebersihan
-dapur umum | koperasi
-sowan | silaturahmi
-boyong | mudik
-hafalan | muthala'ah
-bel | kentongan
-tahlilan | istighasah
-ziarah | wisata
-sandal jepit | bakiak
-ember | gayung
-nadhom | shalawat
-muhadharah | khutbah
-Tarawih | Tahajud
-sahur | buka puasa
-bedug | rebana
-liburan pondok | kunjungan wali santri`,
+santri | kiai | ustaz | lurah pondok | pengurus
+sarung | peci | sorban | baju koko | mukena
+masjid | asrama | aula | dapur umum | kantor pondok
+bandongan | sorogan | musyawarah | hafalan | bahtsul masail
+kitab kuning | Al-Qur'an | buku tulis | kamus | mushaf hafalan
+adzan | iqamah | takbiran | pujian | tarhim
+khataman | haul | maulid | haflah akhirussanah | wisuda
+hadrah | qasidah | marawis | gambus | rebana
+tahlilan | istighasah | manaqiban | yasinan | ratiban
+keamanan | kebersihan | pendidikan | kesehatan | bendahara
+takziran | piket | roan | jaga malam | apel
+ember | gayung | gantungan baju | sikat cuci | jemuran
+sowan | ziarah | silaturahmi | sambangan | boyong
+sandal jepit | bakiak | sepatu sekolah | sandal kulit | kaus kaki
+Tarawih | Tahajud | Dhuha | Witir | Istikharah
+sahur | buka puasa | takjil | imsak | kenduri
+muhadharah | khithabah | cerdas cermat | baca kitab | tilawah
+lemari santri | rak kitab | meja lipat | papan tulis | mimbar`,
     mungkin: `
 sandalnya paling sering hilang di masjid
 ketiduran saat ngaji tetapi bisa menjawab pertanyaan
@@ -267,42 +234,40 @@ jadi juara lomba baca kitab`,
   nahwu: {
     pai: true, nama: 'Nahwu',
     lelang: `
-Sebutkan huruf jar (menurut Alfiyah)#20#Min; Ila; Hatta; Khala; Hasya; 'Ada; Fi; 'An; 'Ala; Mudz; Mundzu; Rubba; Lam; Kay; Wawu; Ta'; Kaf; Ba'; La'alla; Mata
-Sebutkan kana wa akhwatuha#13#Kana; Amsa; Ashbaha; Adhha; Zhalla; Bata; Shara; Laisa; Ma zala; Manfakka; Ma fati'a; Ma bariha; Ma dama
-Sebutkan inna wa akhwatuha#6#Inna; Anna; Lakinna; Ka'anna; Laita; La'alla
-Sebutkan zhanna wa akhwatuha (menurut Jurumiyah)#10#Zhanantu; Hasibtu; Khiltu; Za'amtu; Ra'aitu; 'Alimtu; Wajadtu; Ittakhadztu; Ja'altu; Sami'tu
-Sebutkan isim-isim yang dibaca rafa' (marfu'atul asma')#7#Fa'il; Na'ibul fa'il; Mubtada'; Khabar; Isim kana; Khabar inna; Tabi' (na'at, 'athaf, taukid, badal)
-Sebutkan isim-isim yang dibaca nashab (manshubatul asma')##Maf'ul bih; Mashdar; Zharaf zaman; Zharaf makan; Hal; Tamyiz; Mustatsna; Isim la; Munada; Maf'ul min ajlih; Maf'ul ma'ah; Khabar kana; Isim inna; Tabi'
-Sebutkan asma'ul khamsah#5#Abuka; Akhuka; Hamuka; Fuka; Dzu malin
-Sebutkan af'alul khamsah (wazan-wazannya)#5#Yaf'alani; Taf'alani; Yaf'aluna; Taf'aluna; Taf'alina
-Sebutkan dhamir munfashil yang rafa'#12#Huwa; Huma; Hum; Hiya; Hunna; Anta; Antuma; Antum; Anti; Antunna; Ana; Nahnu
-Sebutkan 'amil nashab fi'il mudhari' (menurut Jurumiyah)#10#An; Lan; Idzan; Kay; Lam kay; Lam juhud; Hatta; Jawab dengan fa'; Jawab dengan wawu; Au
-Sebutkan 'amil jazm (menurut Jurumiyah)#18#Lam; Lamma; Alam; Alamma; Lam amr/du'a; La nahi/du'a; In; Ma; Man; Mahma; Idzma; Ayyun; Mata; Ayyana; Aina; Anna; Haitsuma; Kaifama
-Sebutkan huruf 'athaf (menurut Jurumiyah)#10#Wawu; Fa'; Tsumma; Au; Am; Imma; Bal; La; Lakin; Hatta
-Sebutkan tanda-tanda i'rab nashab#5#Fathah; Alif; Kasrah; Ya'; Membuang nun
-Sebutkan tanda-tanda i'rab rafa'#4#Dhammah; Wawu; Alif; Nun
-Sebutkan adat istitsna' (menurut Jurumiyah)#8#Illa; Ghairu; Siwa; Suwa; Sawa'; Khala; 'Ada; Hasya
-Sebutkan isim isyarah##Hadza; Hadzihi; Hadzani; Hatani; Ha'ula'i; Dzalika; Tilka; Ula'ika
-Sebutkan isim maushul##Alladzi; Allati; Alladzani; Allatani; Alladzina; Allawati; Man; Ma
-Sebutkan kata tanya dalam bahasa Arab##Man; Ma; Mata; Aina; Kaifa; Kam; Ayyun; Hal; Limadza
-Sebutkan kitab nahwu##Jurumiyah; 'Imrithi; Mutammimah; Alfiyah; Syarah Ibnu 'Aqil; Qathrun Nada; Nahwu Wadhih; Jami'ud Durus`,
+Sebutkan huruf jar menurut Alfiyah # Min; Ila; Hatta; Khala; Hasya; 'Ada; Fi; 'An; 'Ala; Mudz; Mundzu; Rubba; Lam; Kay; Wawu; Ta'; Kaf; Ba'; La'alla; Mata
+Sebutkan kana wa akhwatuha # Kana; Amsa; Ashbaha; Adhha; Zhalla; Bata; Shara; Laisa; Ma zala; Manfakka; Ma fati'a; Ma bariha; Ma dama
+Sebutkan inna wa akhwatuha # Inna; Anna; Lakinna; Ka'anna; Laita; La'alla
+Sebutkan zhanna wa akhwatuha menurut Jurumiyah # Zhanantu; Hasibtu; Khiltu; Za'amtu; Ra'aitu; 'Alimtu; Wajadtu; Ittakhadztu; Ja'altu; Sami'tu
+Sebutkan unsur kalam menurut Jurumiyah # Lafazh; Murakkab; Mufid; Bil wadh'i
+Sebutkan macam i'rab # Rafa'; Nashab; Khafadh (jar); Jazm
+Sebutkan tanda isim menurut Jurumiyah # Khafadh; Tanwin; Alif lam; Huruf khafadh
+Sebutkan tanda fi'il menurut Jurumiyah # Qad; Sin; Saufa; Ta' ta'nits sakinah
+Sebutkan huruf mudhara'ah # Hamzah; Nun; Ya'; Ta'
+Sebutkan marfu'atul asma' (tabi' dihitung satu) # Fa'il; Na'ibul fa'il; Mubtada'; Khabar; Isim kana; Khabar inna; Tabi'
+Sebutkan manshubatul asma' menurut Jurumiyah (tabi' dihitung satu) # Maf'ul bih; Mashdar; Zharaf zaman; Zharaf makan; Hal; Tamyiz; Mustatsna; Isim la; Munada; Maf'ul min ajlih; Maf'ul ma'ah; Khabar kana; Isim inna; Tabi'
+Sebutkan tabi' (yang mengikuti i'rab) # Na'at; 'Athaf; Taukid; Badal
+Sebutkan lima macam maf'ul # Maf'ul bih; Maf'ul muthlaq; Maf'ul fih; Maf'ul li ajlih; Maf'ul ma'ah
+Sebutkan enam isim ma'rifat # Isim dhamir; Isim 'alam; Isim isyarah; Isim maushul; Isim ber-alif lam; Isim yang mudhaf kepada ma'rifat
+Sebutkan sebab isim ghairu munsharif # 'Alamiyah; Washfiyah; Ta'nits; 'Ujmah; 'Adl; Tarkib mazji; Wazan fi'il; Tambahan alif nun; Shighat muntahal jumu'
+Sebutkan asma'ul khamsah # Abuka; Akhuka; Hamuka; Fuka; Dzu malin
+Sebutkan wazan af'alul khamsah # Yaf'alani; Taf'alani; Yaf'aluna; Taf'aluna; Taf'alina
+Sebutkan dhamir munfashil yang rafa' # Huwa; Huma; Hum; Hiya; Hunna; Anta; Antuma; Antum; Anti; Antunna; Ana; Nahnu
+Sebutkan 'amil nashab menurut Jurumiyah # An; Lan; Idzan; Kay; Lam kay; Lam juhud; Hatta; Jawab dengan fa'; Jawab dengan wawu; Au
+Sebutkan 'amil jazm menurut Jurumiyah # Lam; Lamma; Alam; Alamma; Lam amr/du'a; La nahi/du'a; In; Ma; Man; Mahma; Idzma; Ayyun; Mata; Ayyana; Aina; Anna; Haitsuma; Kaifama
+Sebutkan huruf 'athaf menurut Jurumiyah # Wawu; Fa'; Tsumma; Au; Am; Imma; Bal; La; Lakin; Hatta
+Sebutkan tanda i'rab rafa' # Dhammah; Wawu; Alif; Nun
+Sebutkan tanda i'rab nashab # Fathah; Alif; Kasrah; Ya'; Membuang nun
+Sebutkan adat istitsna' menurut Jurumiyah # Illa; Ghairu; Siwa; Suwa; Sawa'; Khala; 'Ada; Hasya`,
     penyusup: `
-mubtada' | khabar
-fa'il | na'ibul fa'il
-isim | fi'il
-mu'rab | mabni
-rafa' | nashab
-hal | tamyiz
-na'at | 'athaf
-taukid | badal
-kana | inna
-fathah | kasrah
-fi'il madhi | fi'il mudhari'
-nakirah | ma'rifat
-mudhaf | mudhaf ilaih
-isim isyarah | isim maushul
-Jurumiyah | 'Imrithi
-mufrad | jamak`,
+mubtada' | khabar | fa'il | na'ibul fa'il | isim kana
+hal | tamyiz | maf'ul bih | mustatsna | munada
+na'at | 'athaf | taukid | badal | mudhaf ilaih
+rafa' | nashab | khafadh | jazm | bina'
+fathah | kasrah | dhammah | sukun | tanwin
+fi'il madhi | fi'il mudhari' | fi'il amr | isim | huruf
+isim dhamir | isim 'alam | isim isyarah | isim maushul | isim nakirah
+Jurumiyah | 'Imrithi | Alfiyah | Mutammimah | Qathrun Nada
+mufrad | tatsniyah | jamak mudzakkar salim | jamak mu'annats salim | jamak taksir`,
     mungkin: `
 bisa meng-i'rab tetapi lupa artinya
 menghafal Alfiyah paling cepat
@@ -321,41 +286,25 @@ bertanya kenapa Zaid selalu memukul Amr`,
   shorof: {
     pai: true, nama: 'Shorof',
     lelang: `
-Sebutkan bab-bab fi'il tsulatsi mujarrad#6#Fa'ala-yaf'ulu; Fa'ala-yaf'ilu; Fa'ala-yaf'alu; Fa'ila-yaf'alu; Fa'ula-yaf'ulu; Fa'ila-yaf'ilu
-Sebutkan wazan fi'il tsulatsi mazid#12#Af'ala; Fa''ala; Faa'ala; Tafa''ala; Tafaa'ala; Ifta'ala; Infa'ala; If'alla; Istaf'ala; If'au'ala; If'awwala; If'aalla
-Sebutkan macam-macam bina'#7#Shahih; Mudha'af; Mahmuz; Mitsal; Ajwaf; Naqish; Lafif
-Sebutkan huruf-huruf ziyadah#10#Sin; Hamzah; Lam; Ta'; Mim; Wawu; Nun; Ya'; Ha'; Alif
-Sebutkan shighat dalam tashrif ishthilahi##Fi'il madhi; Mudhari'; Mashdar; Mashdar mim; Isim fa'il; Isim maf'ul; Amr; Nahi; Isim zaman; Isim makan; Isim alat
-Tashrif lughawi fi'il madhi "nashara"#14#Nashara; Nasharaa; Nasharuu; Nasharat; Nasharataa; Nasharna; Nasharta; Nashartumaa; Nashartum; Nasharti; Nashartumaa; Nashartunna; Nashartu; Nasharnaa
-Tashrif lughawi fi'il mudhari' "yanshuru"#14#Yanshuru; Yanshurani; Yanshuruna; Tanshuru; Tanshurani; Yanshurna; Tanshuru; Tanshurani; Tanshuruna; Tanshurina; Tanshurani; Tanshurna; Anshuru; Nanshuru
-Tashrif lughawi fi'il amr "unshur"#6#Unshur; Unshuraa; Unshuruu; Unshurii; Unshuraa; Unshurna
-Sebutkan contoh fi'il bina' ajwaf##Qala; Ba'a; Khafa; Shama; Nama; Kana; 'Ada; Zara
-Sebutkan contoh fi'il bina' mitsal##Wa'ada; Washala; Wajada; Waqafa; Wazana; Wadha'a; Yasara
-Sebutkan contoh fi'il bina' naqish##Da'a; Rama; Ghaza; Radhiya; Hada; Bana; Masya
-Sebutkan contoh fi'il bina' mudha'af##Madda; Farra; Radda; Syadda; Zhanna; Marra
-Sebutkan contoh fi'il bina' mahmuz##Akhadza; Akala; Amara; Sa'ala; Qara'a; Bada'a
-Sebutkan contoh isim fa'il##Katibun; Nashirun; 'Alimun; Jalisun; Muslimun; Mu'allimun
-Sebutkan contoh isim maf'ul##Maktubun; Manshurun; Ma'lumun; Masyhurun; Maqbulun
-Sebutkan contoh isim alat##Miftahun; Minsyarun; Miknasatun; Mil'aqatun; Mishbahun; Mizanun
-Sebutkan contoh isim makan##Masjidun; Madrasatun; Maktabun; Majlisun; Mathbakhun; Mal'abun
-Sebutkan contoh jamak taksir##Kutubun; Rijalun; Buyutun; Aqlamun; Masajidu; 'Ulama'u; Abwabun
-Sebutkan kitab shorof##Al-Amtsilah At-Tashrifiyyah; Kailani; Nadham Maqshud; Bina'ul Af'al; Lamiyatul Af'al`,
+Sebutkan bab fi'il tsulatsi mujarrad # Fa'ala-yaf'ulu; Fa'ala-yaf'ilu; Fa'ala-yaf'alu; Fa'ila-yaf'alu; Fa'ula-yaf'ulu; Fa'ila-yaf'ilu
+Sebutkan wazan fi'il tsulatsi mazid # Af'ala; Fa''ala; Faa'ala; Tafa''ala; Tafaa'ala; Ifta'ala; Infa'ala; If'alla; Istaf'ala; If'au'ala; If'awwala; If'aalla
+Sebutkan wazan tsulatsi mazid khumasi (tambahan dua huruf) # Infa'ala; Ifta'ala; If'alla; Tafa''ala; Tafaa'ala
+Sebutkan wazan tsulatsi mazid sudasi (tambahan tiga huruf) # Istaf'ala; If'au'ala; If'awwala; If'aalla
+Sebutkan tujuh macam bina' # Shahih; Mudha'af; Mahmuz; Mitsal; Ajwaf; Naqish; Lafif
+Sebutkan huruf ziyadah # Sin; Hamzah; Lam; Ta'; Mim; Wawu; Nun; Ya'; Ha'; Alif
+Sebutkan shighat tashrif ishthilahi # Fi'il madhi; Fi'il mudhari'; Mashdar; Mashdar mim; Isim fa'il; Isim maf'ul; Fi'il amr; Fi'il nahi; Isim zaman; Isim makan; Isim alat
+Tashrif lughawi madhi "nashara" # Nashara (huwa); Nasharaa (huma lk); Nasharuu (hum); Nasharat (hiya); Nasharataa (huma pr); Nasharna (hunna); Nasharta (anta); Nashartumaa (antuma lk); Nashartum (antum); Nasharti (anti); Nashartumaa (antuma pr); Nashartunna (antunna); Nashartu (ana); Nasharnaa (nahnu)
+Tashrif lughawi mudhari' "yanshuru" # Yanshuru (huwa); Yanshuraani (huma lk); Yanshuruuna (hum); Tanshuru (hiya); Tanshuraani (huma pr); Yanshurna (hunna); Tanshuru (anta); Tanshuraani (antuma lk); Tanshuruuna (antum); Tanshuriina (anti); Tanshuraani (antuma pr); Tanshurna (antunna); Anshuru (ana); Nanshuru (nahnu)
+Tashrif lughawi amr "unshur" # Unshur (anta); Unshuraa (antuma lk); Unshuruu (antum); Unshurii (anti); Unshuraa (antuma pr); Unshurna (antunna)
+Tashrif lughawi nahi "laa tanshur" # Laa tanshur (anta); Laa tanshuraa (antuma lk); Laa tanshuruu (antum); Laa tanshurii (anti); Laa tanshuraa (antuma pr); Laa tanshurna (antunna)`,
     penyusup: `
-isim fa'il | isim maf'ul
-fi'il madhi | fi'il amr
-bina' ajwaf | bina' naqish
-mitsal | mahmuz
-mujarrad | mazid
-tashrif ishthilahi | tashrif lughawi
-isim zaman | isim makan
-i'lal | idgham
-wazan | mauzun
-mashdar | isim alat
-tsulatsi | ruba'i
-shahih | mudha'af
-nashara | dharaba
-amr | nahi
-mufrad | tatsniyah`,
+isim fa'il | isim maf'ul | isim zaman | isim makan | isim alat
+fi'il madhi | fi'il mudhari' | fi'il amr | fi'il nahi | mashdar
+ajwaf | naqish | mitsal | lafif | mudha'af
+shahih | mahmuz | mu'tal | mazid | mujarrad
+nashara | dharaba | fataha | 'alima | hasuna
+af'ala | fa''ala | faa'ala | ifta'ala | istaf'ala
+i'lal | ibdal | idgham | qalb | hadzf`,
     mungkin: `
 men-tashrif sambil berjalan
 hafal tashrif tetapi lupa sarapan
@@ -374,48 +323,43 @@ paling teliti menemukan huruf 'illat yang dibuang`,
   fiqh: {
     pai: true, nama: 'Fiqh',
     lelang: `
-Sebutkan rukun wudhu#6#Niat; Membasuh muka; Membasuh dua tangan sampai siku; Mengusap sebagian kepala; Membasuh dua kaki sampai mata kaki; Tertib
-Sebutkan rukun tayamum (menurut Safinatun Najah)#5#Memindahkan debu; Niat; Mengusap muka; Mengusap dua tangan sampai siku; Tertib
-Sebutkan rukun shalat (menurut Safinatun Najah)#17#Niat; Takbiratul ihram; Berdiri bagi yang mampu; Al-Fatihah; Ruku'; Thuma'ninah ruku'; I'tidal; Thuma'ninah i'tidal; Sujud dua kali; Thuma'ninah sujud; Duduk di antara dua sujud; Thuma'ninahnya; Tasyahud akhir; Duduk tasyahud akhir; Shalawat Nabi; Salam; Tertib
-Sebutkan syarat sah shalat (menurut Safinatun Najah)#8#Suci dari dua hadats; Suci dari najis pada pakaian, badan, dan tempat; Menutup aurat; Menghadap kiblat; Masuk waktu; Mengetahui kefardhuannya; Tidak meyakini fardhu sebagai sunnah; Menjauhi yang membatalkan
-Sebutkan rukun shalat jenazah#7#Niat; Empat takbir; Berdiri bagi yang mampu; Al-Fatihah; Shalawat Nabi; Doa untuk mayit; Salam
-Sebutkan kewajiban terhadap jenazah muslim#4#Memandikan; Mengafani; Menshalatkan; Menguburkan
-Sebutkan rukun dua khutbah Jumat#5#Memuji Allah; Shalawat Nabi; Wasiat takwa; Membaca ayat Al-Qur'an; Doa untuk kaum mukmin
-Sebutkan syarat wajib shalat Jumat (menurut Taqrib)#7#Islam; Baligh; Berakal; Merdeka; Laki-laki; Sehat; Mukim
-Sebutkan golongan penerima zakat#8#Fakir; Miskin; Amil; Muallaf; Riqab; Gharim; Fi sabilillah; Ibnu sabil
-Sebutkan harta yang wajib dizakati##Emas; Perak; Hewan ternak; Makanan pokok hasil tani; Kurma; Anggur; Harta dagangan; Rikaz
-Sebutkan rukun haji#6#Ihram (niat); Wukuf di Arafah; Thawaf ifadhah; Sa'i; Cukur atau potong rambut; Tertib
-Sebutkan larangan saat ihram##Memakai pakaian berjahit (laki-laki); Menutup kepala (laki-laki); Memakai wewangian; Memotong kuku; Mencukur rambut; Berburu; Akad nikah
-Sebutkan rukun nikah#5#Calon suami; Calon istri; Wali; Dua saksi; Shighat (ijab qabul)
-Sebutkan rukun jual beli#6#Penjual; Pembeli; Barang; Harga; Ijab; Qabul
-Sebutkan air yang boleh dipakai bersuci (menurut Taqrib)#7#Air hujan; Air laut; Air sungai; Air sumur; Mata air; Air salju; Air es (embun beku)
-Sebutkan hukum taklifi#5#Wajib; Sunnah; Haram; Makruh; Mubah
-Sebutkan hal yang membatalkan puasa##Makan dan minum dengan sengaja; Muntah dengan sengaja; Haid; Nifas; Gila; Murtad
-Sebutkan shalat sunnah##Rawatib; Dhuha; Tahajud; Witir; Tarawih; Idul Fitri; Idul Adha; Istikharah; Tahiyatul masjid; Gerhana; Istisqa'
-Sebutkan hewan yang sah untuk kurban#5#Unta; Sapi; Kerbau; Kambing; Domba
-Sebutkan lima kaidah fiqh pokok#5#Al-umuru bi maqashidiha; Al-yaqinu la yuzalu bisy-syakk; Al-masyaqqatu tajlibut taisir; Adh-dhararu yuzal; Al-'adatu muhakkamah
-Sebutkan ahli waris laki-laki (menurut Taqrib)#10#Anak laki-laki; Cucu laki-laki dari anak laki-laki; Ayah; Kakek; Saudara laki-laki; Anak saudara laki-laki; Paman; Anak paman; Suami; Tuan yang memerdekakan
-Sebutkan ahli waris perempuan (menurut Taqrib)#7#Anak perempuan; Cucu perempuan dari anak laki-laki; Ibu; Nenek; Saudara perempuan; Istri; Tuan perempuan yang memerdekakan
-Sebutkan kitab fiqh madzhab Syafi'i##Safinatun Najah; Sullamut Taufiq; Taqrib; Fathul Qarib; Fathul Mu'in; Kifayatul Akhyar; Minhajut Thalibin; Al-Majmu'; Al-Umm`,
+Sebutkan rukun wudhu # Niat; Membasuh muka; Membasuh dua tangan sampai siku; Mengusap sebagian kepala; Membasuh dua kaki sampai mata kaki; Tertib
+Sebutkan pembatal wudhu menurut Safinatun Najah # Keluar sesuatu dari dua jalan; Hilang akal; Bersentuhan kulit lawan jenis bukan mahram; Menyentuh kemaluan dengan telapak tangan
+Sebutkan rukun tayamum menurut Safinatun Najah # Memindahkan debu; Niat; Mengusap muka; Mengusap dua tangan sampai siku; Tertib
+Sebutkan rukun shalat menurut Safinatun Najah # Niat; Takbiratul ihram; Berdiri bagi yang mampu; Membaca Al-Fatihah; Ruku'; Thuma'ninah ruku'; I'tidal; Thuma'ninah i'tidal; Sujud dua kali; Thuma'ninah sujud; Duduk di antara dua sujud; Thuma'ninah duduk; Tasyahud akhir; Duduk tasyahud akhir; Shalawat Nabi; Salam; Tertib
+Sebutkan syarat sah shalat menurut Safinatun Najah # Suci dari dua hadats; Suci dari najis; Menutup aurat; Menghadap kiblat; Masuk waktu; Mengetahui kefardhuannya; Tidak meyakini fardhu sebagai sunnah; Menjauhi yang membatalkan
+Sebutkan sunnah ab'adh menurut Safinatun Najah # Tasyahud awal; Duduk tasyahud awal; Shalawat Nabi pada tasyahud awal; Shalawat atas keluarga pada tasyahud akhir; Qunut; Berdiri qunut; Shalawat dan salam atas Nabi, keluarga, dan sahabat dalam qunut
+Sebutkan waktu yang diharamkan shalat tanpa sebab # Setelah shalat Subuh; Saat matahari terbit; Saat matahari tepat di tengah (istiwa'); Setelah shalat Ashar; Saat matahari terbenam
+Sebutkan shalat rawatib muakkad # 2 rakaat sebelum Subuh; 2 rakaat sebelum Zhuhur; 2 rakaat setelah Zhuhur; 2 rakaat setelah Maghrib; 2 rakaat setelah Isya
+Sebutkan shalat yang boleh dijamak # Zhuhur; Ashar; Maghrib; Isya
+Sebutkan rukun shalat jenazah # Niat; Empat takbir; Berdiri bagi yang mampu; Al-Fatihah; Shalawat Nabi; Doa untuk mayit; Salam
+Sebutkan kewajiban terhadap jenazah muslim # Memandikan; Mengafani; Menshalatkan; Menguburkan
+Sebutkan rukun dua khutbah Jumat # Memuji Allah; Shalawat Nabi; Wasiat takwa; Membaca ayat Al-Qur'an; Doa untuk kaum mukmin
+Sebutkan syarat wajib Jumat menurut Taqrib # Islam; Baligh; Berakal; Merdeka; Laki-laki; Sehat; Mukim
+Sebutkan syarat wajib puasa menurut Taqrib # Islam; Baligh; Berakal; Mampu berpuasa
+Sebutkan golongan penerima zakat # Fakir; Miskin; Amil; Muallaf; Riqab; Gharim; Fi sabilillah; Ibnu sabil
+Sebutkan harta yang wajib dizakati menurut Taqrib # Hewan ternak; Emas dan perak; Hasil tanaman; Buah-buahan; Harta dagangan
+Sebutkan rukun haji # Ihram (niat); Wukuf di Arafah; Thawaf ifadhah; Sa'i; Cukur atau potong rambut; Tertib
+Sebutkan rukun umrah # Ihram (niat); Thawaf; Sa'i; Cukur atau potong rambut; Tertib
+Sebutkan rukun nikah # Calon suami; Calon istri; Wali; Dua saksi; Shighat (ijab qabul)
+Sebutkan rukun jual beli # Penjual; Pembeli; Barang; Harga; Ijab; Qabul
+Sebutkan air yang sah untuk bersuci menurut Taqrib # Air hujan; Air laut; Air sungai; Air sumur; Mata air; Air salju; Air es (embun beku)
+Sebutkan pembagian air menurut Taqrib # Suci menyucikan dan tidak makruh; Suci menyucikan tetapi makruh (musyammas); Suci tidak menyucikan; Air najis
+Sebutkan hukum taklifi # Wajib; Sunnah; Haram; Makruh; Mubah
+Sebutkan hewan yang sah untuk kurban # Unta; Sapi; Kerbau; Kambing; Domba
+Sebutkan lima kaidah fiqh pokok # Al-umuru bi maqashidiha; Al-yaqinu la yuzalu bisy-syakk; Al-masyaqqatu tajlibut taisir; Adh-dhararu yuzal; Al-'adatu muhakkamah`,
     penyusup: `
-wudhu | mandi besar
-rukun | syarat
-wajib | sunnah
-makruh | mubah
-zakat fitrah | zakat mal
-haji | umrah
-thawaf | sa'i
-qashar | jamak
-shalat Dhuha | shalat Tahajud
-kurban | akikah
-fidyah | kafarat
-hibah | wakaf
-infak | sedekah
-Idul Fitri | Idul Adha
-imam | makmum
-adzan | khutbah
-Safinah | Taqrib
-fakir | miskin`,
+wudhu | tayamum | mandi wajib | istinja' | mengusap khuf
+wajib | sunnah | makruh | mubah | haram
+rukun | syarat | sebab | penghalang | pembatal
+zakat fitrah | zakat mal | sedekah | infak | wakaf
+haji | umrah | thawaf | sa'i | wukuf
+kurban | akikah | dam | fidyah | kafarat
+ruku' | sujud | i'tidal | tasyahud | qunut
+hibah | wasiat | gadai | utang piutang | sewa
+Safinatun Najah | Taqrib | Fathul Qarib | Fathul Mu'in | Sullamut Taufiq
+shalat Jumat | shalat Id | shalat gerhana | shalat jenazah | shalat istisqa'
+imam | makmum | masbuq | khatib | muadzin`,
     mungkin: `
 mengulang wudhu karena ragu-ragu
 jadi rujukan teman-teman soal fiqh
@@ -434,38 +378,26 @@ berbuka puasa tepat di detik pertama adzan`,
   tasawuf: {
     pai: true, nama: 'Akhlak dan Tasawuf',
     lelang: `
-Sebutkan maqam dalam perjalanan menuju Allah##Taubat; Wara'; Zuhud; Faqr; Sabar; Tawakal; Ridha; Syukur; Mahabbah
-Sebutkan anggota badan yang wajib dijaga menurut Bidayatul Hidayah#7#Mata; Telinga; Lisan; Perut; Kemaluan; Tangan; Kaki
-Sebutkan bahaya lisan menurut Bidayatul Hidayah#8#Dusta; Ingkar janji; Ghibah; Berdebat dan membantah; Memuji diri sendiri; Melaknat; Mendoakan buruk orang lain; Bercanda berlebihan dan mengejek
-Sebutkan penyakit hati##Hasad; Riya'; Ujub; Takabur; Hubbud dunya; Ghadhab; Bakhil; Su'uzhan
-Sebutkan sifat-sifat terpuji##Ikhlas; Sabar; Syukur; Tawakal; Tawadhu'; Qana'ah; Ridha; Jujur; Husnuzhan
-Sebutkan tingkatan nafsu#7#Ammarah; Lawwamah; Mulhimah; Muthma'innah; Radhiyah; Mardhiyyah; Kamilah
-Sebutkan tarekat##Qadiriyah; Naqsyabandiyah; Syadziliyah; Tijaniyah; Syattariyah; Khalwatiyah; Rifa'iyah; Sammaniyah; 'Alawiyah
-Sebutkan tokoh tasawuf##Al-Ghazali; Junaid al-Baghdadi; Abdul Qadir al-Jailani; Rabi'ah al-'Adawiyah; Hasan al-Bashri; Ibnu 'Atha'illah; Abul Hasan asy-Syadzili; Ma'ruf al-Karkhi
-Sebutkan kitab tasawuf dan akhlak##Ihya' 'Ulumiddin; Bidayatul Hidayah; Al-Hikam; Minhajul 'Abidin; Risalah Qusyairiyah; Nasha'ihul 'Ibad; Ta'limul Muta'allim
-Sebutkan golongan yang mendapat naungan Allah pada hari kiamat (hadis tujuh golongan)#7#Pemimpin yang adil; Pemuda yang tumbuh dalam ibadah; Orang yang hatinya terpaut masjid; Dua orang yang saling mencintai karena Allah; Orang yang menolak ajakan maksiat karena takut kepada Allah; Orang yang bersedekah diam-diam; Orang yang berdzikir sendirian lalu menangis
-Sebutkan kalimat dzikir##Subhanallah; Alhamdulillah; Allahu Akbar; La ilaha illallah; Astaghfirullah; Hasbunallah; La haula wa la quwwata illa billah
-Sebutkan adab murid kepada guru##Mengucap salam; Tidak memotong pembicaraan; Mendengarkan; Mendoakan; Meminta izin; Berkata lembut
-Sebutkan adab makan##Membaca basmalah; Memakai tangan kanan; Tidak mencela makanan; Tidak berlebihan; Hamdalah; Mencuci tangan
-Sebutkan waktu mustajab untuk berdoa##Sepertiga malam terakhir; Antara adzan dan iqamah; Saat sujud; Hari Jumat; Saat berbuka; Saat turun hujan; Hari Arafah
-Sebutkan amalan sunnah hari Jumat##Mandi; Memakai wewangian; Memotong kuku; Membaca Al-Kahfi; Memperbanyak shalawat; Berangkat awal; Memakai pakaian putih
-Sebutkan nikmat Allah yang kamu rasakan hari ini`,
+Sebutkan maqam menurut Abu Nashr as-Sarraj # Taubat; Wara'; Zuhud; Faqr; Sabar; Tawakal; Ridha
+Sebutkan anggota badan yang dijaga menurut Bidayatul Hidayah # Mata; Telinga; Lisan; Perut; Kemaluan; Tangan; Kaki
+Sebutkan bahaya lisan menurut Bidayatul Hidayah # Dusta; Ingkar janji; Ghibah; Berbantah-bantahan; Memuji diri sendiri; Melaknat; Mendoakan buruk; Bercanda dan mengejek
+Sebutkan tingkatan nafsu # Ammarah; Lawwamah; Mulhimah; Muthma'innah; Radhiyah; Mardhiyyah; Kamilah
+Sebutkan tujuh golongan yang mendapat naungan Allah # Pemimpin yang adil; Pemuda yang tumbuh dalam ibadah; Orang yang hatinya terpaut masjid; Dua orang yang saling mencintai karena Allah; Orang yang menolak ajakan maksiat karena takut kepada Allah; Orang yang bersedekah diam-diam; Orang yang berdzikir sendirian lalu menangis
+Sebutkan empat tanda munafik # Berkhianat saat dipercaya; Berdusta saat bicara; Mengingkari janji; Curang saat berselisih
+Sebutkan lima perkara sebelum lima perkara # Muda sebelum tua; Sehat sebelum sakit; Kaya sebelum miskin; Luang sebelum sibuk; Hidup sebelum mati
+Sebutkan enam hak muslim atas muslim lainnya # Memberi salam; Memenuhi undangan; Memberi nasihat saat diminta; Mendoakan saat bersin; Menjenguk saat sakit; Mengantar jenazah
+Sebutkan syarat taubat (termasuk hak sesama) # Berhenti dari dosa; Menyesal; Bertekad tidak mengulangi; Mengembalikan hak orang lain
+Sebutkan tujuh dosa yang membinasakan # Syirik; Sihir; Membunuh tanpa hak; Memakan riba; Memakan harta anak yatim; Lari dari peperangan; Menuduh zina perempuan baik-baik
+Sebutkan empat bagian besar kitab Ihya' 'Ulumiddin # Ibadat; 'Adat; Muhlikat; Munjiyat`,
     penyusup: `
-sabar | syukur
-zuhud | wara'
-riya' | sum'ah
-ujub | takabur
-tawakal | ridha
-dzikir | shalawat
-ikhlas | qana'ah
-Ihya' 'Ulumiddin | Bidayatul Hidayah
-Al-Ghazali | Ibnu 'Atha'illah
-taubat | istighfar
-uzlah | iktikaf
-hasad | dendam
-khauf | raja'
-mahabbah | ma'rifat
-Qadiriyah | Naqsyabandiyah`,
+sabar | syukur | ridha | tawakal | qana'ah
+riya' | sum'ah | ujub | takabur | hasad
+zuhud | wara' | faqr | taubat | ikhlas
+khauf | raja' | mahabbah | ma'rifat | syauq
+dzikir | shalawat | istighfar | tasbih | tahlil
+Ihya' 'Ulumiddin | Bidayatul Hidayah | Al-Hikam | Minhajul 'Abidin | Nasha'ihul 'Ibad
+Al-Ghazali | Junaid al-Baghdadi | Abdul Qadir al-Jailani | Hasan al-Bashri | Ibnu 'Atha'illah
+Qadiriyah | Naqsyabandiyah | Syadziliyah | Tijaniyah | Syattariyah`,
     mungkin: `
 tetap tersenyum saat semua orang panik
 paling sabar menghadapi teman yang cerewet
@@ -484,44 +416,31 @@ paling qana'ah dengan lauk seadanya`,
   sejarah: {
     pai: true, nama: 'Sejarah Islam',
     lelang: `
-Sebutkan 25 nabi dan rasul yang wajib diketahui#25#Adam; Idris; Nuh; Hud; Shalih; Ibrahim; Luth; Ismail; Ishaq; Ya'qub; Yusuf; Ayyub; Syu'aib; Musa; Harun; Dzulkifli; Dawud; Sulaiman; Ilyas; Ilyasa'; Yunus; Zakariya; Yahya; Isa; Muhammad
-Sebutkan bulan Hijriah#12#Muharram; Shafar; Rabi'ul Awal; Rabi'ul Akhir; Jumadil Ula; Jumadil Akhirah; Rajab; Sya'ban; Ramadhan; Syawal; Dzulqa'dah; Dzulhijjah
-Sebutkan rasul ulul azmi#5#Nuh; Ibrahim; Musa; Isa; Muhammad
-Sebutkan Khulafa'ur Rasyidin#4#Abu Bakar; Umar bin Khattab; Utsman bin Affan; Ali bin Abi Thalib
-Sebutkan sepuluh sahabat yang dijamin surga#10#Abu Bakar; Umar; Utsman; Ali; Thalhah; Zubair; Abdurrahman bin Auf; Sa'd bin Abi Waqqash; Sa'id bin Zaid; Abu Ubaidah bin al-Jarrah
-Sebutkan putra-putri Rasulullah#7#Qasim; Abdullah; Ibrahim; Zainab; Ruqayyah; Ummu Kultsum; Fatimah
-Sebutkan istri-istri Rasulullah (Ummahatul Mukminin)#11#Khadijah; Saudah; Aisyah; Hafshah; Zainab binti Khuzaimah; Ummu Salamah; Zainab binti Jahsy; Juwairiyah; Ummu Habibah; Shafiyyah; Maimunah
-Sebutkan sahabat Nabi##Bilal; Salman al-Farisi; Abu Hurairah; Mu'adz bin Jabal; Khalid bin Walid; Hamzah; Mush'ab bin Umair; Anas bin Malik
-Sebutkan peperangan pada masa Rasulullah##Badar; Uhud; Khandaq; Khaibar; Mu'tah; Hunain; Tabuk; Bani Musthaliq
-Sebutkan Wali Songo#9#Sunan Gresik; Sunan Ampel; Sunan Bonang; Sunan Drajat; Sunan Kudus; Sunan Giri; Sunan Kalijaga; Sunan Muria; Sunan Gunung Jati
-Sebutkan kerajaan Islam di Nusantara##Samudra Pasai; Demak; Aceh; Mataram Islam; Banten; Cirebon; Ternate; Tidore; Gowa-Tallo; Banjar
-Sebutkan penyusun Kutubus Sittah#6#Bukhari; Muslim; Abu Dawud; Tirmidzi; Nasa'i; Ibnu Majah
-Sebutkan imam empat madzhab#4#Abu Hanifah; Malik; Syafi'i; Ahmad bin Hanbal
-Sebutkan imam qira'ah sab'ah#7#Nafi'; Ibnu Katsir; Abu 'Amr; Ibnu 'Amir; 'Ashim; Hamzah; Al-Kisa'i
-Sebutkan khalifah Bani Umayyah##Mu'awiyah; Yazid; Marwan; Abdul Malik; Al-Walid; Sulaiman; Umar bin Abdul Aziz; Hisyam
-Sebutkan khalifah Bani Abbasiyah##As-Saffah; Al-Manshur; Al-Mahdi; Al-Hadi; Harun ar-Rasyid; Al-Amin; Al-Ma'mun; Al-Mu'tashim
-Sebutkan ilmuwan muslim##Ibnu Sina; Al-Khawarizmi; Al-Biruni; Ibnu Haitsam; Al-Farabi; Ibnu Rusyd; Jabir bin Hayyan; Ibnu Khaldun; Al-Kindi
-Sebutkan tokoh pendiri dan penggerak awal NU##KH. Hasyim Asy'ari; KH. Wahab Chasbullah; KH. Bisri Syansuri; KH. Ridwan Abdullah; KH. As'ad Syamsul Arifin; KH. Mas Alwi
-Sebutkan ulama dan santri yang menjadi pahlawan nasional##KH. Hasyim Asy'ari; KH. Wahid Hasyim; KH. Zainal Mustofa; KH. Ahmad Dahlan; KH. Wahab Chasbullah; KH. As'ad Syamsul Arifin; Tuanku Imam Bonjol
-Sebutkan ulama Nusantara##Syekh Nawawi al-Bantani; Syekh Yusuf al-Makassari; Syaikhona Kholil Bangkalan; Syekh Mahfudz at-Tarmasi; Syekh Arsyad al-Banjari; Syekh Abdus Shamad al-Palimbani
-Sebutkan kota bersejarah dalam peradaban Islam##Makkah; Madinah; Baghdad; Damaskus; Kairo; Cordoba; Istanbul; Samarkand; Bukhara; Kufah; Bashrah`,
+Sebutkan bulan Hijriah # Muharram; Shafar; Rabi'ul Awal; Rabi'ul Akhir; Jumadil Ula; Jumadil Akhirah; Rajab; Sya'ban; Ramadhan; Syawal; Dzulqa'dah; Dzulhijjah
+Sebutkan 25 nabi dan rasul # Adam; Idris; Nuh; Hud; Shalih; Ibrahim; Luth; Ismail; Ishaq; Ya'qub; Yusuf; Ayyub; Syu'aib; Musa; Harun; Dzulkifli; Dawud; Sulaiman; Ilyas; Ilyasa'; Yunus; Zakariya; Yahya; Isa; Muhammad
+Sebutkan rasul ulul azmi # Nuh; Ibrahim; Musa; Isa; Muhammad
+Sebutkan Khulafa'ur Rasyidin # Abu Bakar; Umar bin Khattab; Utsman bin Affan; Ali bin Abi Thalib
+Sebutkan sepuluh sahabat yang dijamin surga # Abu Bakar; Umar; Utsman; Ali; Thalhah; Zubair; Abdurrahman bin Auf; Sa'd bin Abi Waqqash; Sa'id bin Zaid; Abu Ubaidah bin al-Jarrah
+Sebutkan putra-putri Rasulullah # Qasim; Abdullah; Ibrahim; Zainab; Ruqayyah; Ummu Kultsum; Fatimah
+Sebutkan istri-istri Rasulullah # Khadijah; Saudah; Aisyah; Hafshah; Zainab binti Khuzaimah; Ummu Salamah; Zainab binti Jahsy; Juwairiyah; Ummu Habibah; Shafiyyah; Maimunah
+Sebutkan muadzin Rasulullah # Bilal bin Rabah; Ibnu Ummi Maktum; Abu Mahdzurah; Sa'd al-Qarazh
+Sebutkan silsilah Nabi Muhammad dari ayah sampai Kilab # Abdullah; Abdul Muthalib; Hasyim; Abdu Manaf; Qushay; Kilab
+Sebutkan empat sahabat yang dijuluki Al-'Abadilah # Abdullah bin Abbas; Abdullah bin Umar; Abdullah bin Zubair; Abdullah bin Amr bin Ash
+Sebutkan khalifah Bani Umayyah di Damaskus # Mu'awiyah I; Yazid I; Mu'awiyah II; Marwan I; Abdul Malik; Al-Walid I; Sulaiman; Umar bin Abdul Aziz; Yazid II; Hisyam; Al-Walid II; Yazid III; Ibrahim; Marwan II
+Sebutkan Wali Songo # Sunan Gresik; Sunan Ampel; Sunan Bonang; Sunan Drajat; Sunan Kudus; Sunan Giri; Sunan Kalijaga; Sunan Muria; Sunan Gunung Jati
+Sebutkan imam empat madzhab # Abu Hanifah; Malik; Syafi'i; Ahmad bin Hanbal
+Sebutkan imam qira'ah sab'ah # Nafi'; Ibnu Katsir; Abu 'Amr; Ibnu 'Amir; 'Ashim; Hamzah; Al-Kisa'i`,
     penyusup: `
-Perang Badar | Perang Uhud
-Makkah | Madinah
-Abu Bakar | Umar bin Khattab
-Khadijah | Aisyah
-Bani Umayyah | Bani Abbasiyah
-Sunan Kalijaga | Sunan Bonang
-hijrah | Isra' Mi'raj
-Bukhari | Muslim
-Imam Syafi'i | Imam Malik
-Muhajirin | Anshar
-Baghdad | Cordoba
-Kerajaan Demak | Samudra Pasai
-Ibnu Sina | Al-Khawarizmi
-Gua Hira | Gua Tsur
-Ka'bah | Masjid Nabawi
-Khalid bin Walid | Shalahuddin al-Ayyubi`,
+Abu Bakar | Umar bin Khattab | Utsman bin Affan | Ali bin Abi Thalib | Mu'awiyah
+Khadijah | Aisyah | Hafshah | Saudah | Ummu Salamah
+Perang Badar | Perang Uhud | Perang Khandaq | Perang Tabuk | Perang Hunain
+Makkah | Madinah | Thaif | Baghdad | Damaskus
+Sunan Kalijaga | Sunan Bonang | Sunan Ampel | Sunan Giri | Sunan Kudus
+Bani Umayyah | Bani Abbasiyah | Turki Utsmani | Mamluk | Fathimiyah
+Samudra Pasai | Demak | Mataram Islam | Banten | Aceh
+Nabi Musa | Nabi Isa | Nabi Ibrahim | Nabi Nuh | Nabi Yusuf
+Ibnu Sina | Al-Khawarizmi | Ibnu Khaldun | Al-Biruni | Ibnu Haitsam
+hijrah | Isra' Mi'raj | Fathu Makkah | Haji Wada' | Bai'at Aqabah`,
     mungkin: `
 hafal tahun semua peristiwa sejarah
 menceritakan sejarah sampai lupa waktu
@@ -539,38 +458,30 @@ jadi tokoh yang namanya masuk buku sejarah`,
   tauhid: {
     pai: true, nama: 'Tauhid',
     lelang: `
-Sebutkan nama malaikat yang wajib diketahui#10#Jibril; Mikail; Israfil; Izrail; Munkar; Nakir; Raqib; 'Atid; Malik; Ridwan
-Sebutkan 20 sifat wajib bagi Allah#20#Wujud; Qidam; Baqa'; Mukhalafatu lil hawaditsi; Qiyamuhu binafsihi; Wahdaniyah; Qudrah; Iradah; 'Ilmu; Hayat; Sama'; Bashar; Kalam; Qadiran; Muridan; 'Aliman; Hayyan; Sami'an; Bashiran; Mutakalliman
-Sebutkan rukun iman#6#Iman kepada Allah; Malaikat; Kitab-kitab; Rasul-rasul; Hari akhir; Qadha dan qadar
-Sebutkan rukun Islam#5#Syahadat; Shalat; Zakat; Puasa Ramadhan; Haji bagi yang mampu
-Sebutkan Asmaul Husna##Ar-Rahman; Ar-Rahim; Al-Malik; Al-Quddus; As-Salam; Al-Mu'min; Al-'Aziz; Al-Ghaffar; Al-'Alim
-Sebutkan sifat nafsiyah dan salbiyah bagi Allah#6#Wujud; Qidam; Baqa'; Mukhalafatu lil hawaditsi; Qiyamuhu binafsihi; Wahdaniyah
-Sebutkan sifat ma'ani bagi Allah#7#Qudrah; Iradah; 'Ilmu; Hayat; Sama'; Bashar; Kalam
-Sebutkan sifat mustahil bagi Allah##'Adam; Huduts; Fana'; Mumatsalatu lil hawaditsi; Ihtiyaju ilal ghair; Ta'addud; 'Ajz; Karahah; Jahl; Maut
-Sebutkan sifat wajib bagi rasul#4#Shiddiq; Amanah; Tabligh; Fathanah
-Sebutkan sifat mustahil bagi rasul#4#Kidzib; Khiyanah; Kitman; Baladah
-Sebutkan kitab Allah yang wajib diimani#4#Taurat; Zabur; Injil; Al-Qur'an
-Sebutkan tanda-tanda besar kiamat (hadis riwayat Muslim)#10#Asap (dukhan); Dajjal; Dabbah; Matahari terbit dari barat; Turunnya Nabi Isa; Ya'juj dan Ma'juj; Longsor di timur; Longsor di barat; Longsor di Jazirah Arab; Api dari Yaman
-Sebutkan nama-nama hari kiamat##Yaumul Qiyamah; Yaumul Hisab; Yaumul Ba'ts; Yaumud Din; Yaumul Fashl; Yaumul Hasyr; Al-Qari'ah; Al-Waqi'ah
-Sebutkan nama-nama neraka#7#Jahannam; Lazha; Huthamah; Sa'ir; Saqar; Jahim; Hawiyah
-Sebutkan nama-nama surga##Firdaus; 'Adn; Na'im; Ma'wa; Darussalam; Khuld; Darul Muqamah
-Sebutkan mukjizat para nabi##Tongkat Nabi Musa; Bahtera Nabi Nuh; Nabi Ibrahim tidak terbakar; Unta Nabi Shalih; Nabi Isa menyembuhkan orang sakit; Al-Qur'an; Terbelahnya bulan
-Sebutkan kitab tauhid##'Aqidatul 'Awam; Tijanud Darari; Ummul Barahin; Jauharatut Tauhid; Kifayatul 'Awam`,
+Sebutkan 20 sifat wajib bagi Allah # Wujud; Qidam; Baqa'; Mukhalafatu lil hawaditsi; Qiyamuhu binafsihi; Wahdaniyah; Qudrah; Iradah; 'Ilmu; Hayat; Sama'; Bashar; Kalam; Qadiran; Muridan; 'Aliman; Hayyan; Sami'an; Bashiran; Mutakalliman
+Sebutkan 20 sifat mustahil bagi Allah # 'Adam; Huduts; Fana'; Mumatsalatu lil hawaditsi; Ihtiyaju ilal ghair; Ta'addud; 'Ajz; Karahah; Jahl; Maut; Shamam; 'Ama; Bakam; 'Ajizan; Karihan; Jahilan; Mayyitan; Ashamma; A'ma; Abkama
+Sebutkan pembagian 20 sifat wajib # Nafsiyah; Salbiyah; Ma'ani; Ma'nawiyah
+Sebutkan sifat salbiyah # Qidam; Baqa'; Mukhalafatu lil hawaditsi; Qiyamuhu binafsihi; Wahdaniyah
+Sebutkan sifat ma'ani # Qudrah; Iradah; 'Ilmu; Hayat; Sama'; Bashar; Kalam
+Sebutkan sifat ma'nawiyah # Qadiran; Muridan; 'Aliman; Hayyan; Sami'an; Bashiran; Mutakalliman
+Sebutkan sifat wajib bagi rasul # Shiddiq; Amanah; Tabligh; Fathanah
+Sebutkan sifat mustahil bagi rasul # Kidzib; Khiyanah; Kitman; Baladah
+Sebutkan rukun iman # Iman kepada Allah; Malaikat; Kitab-kitab; Rasul-rasul; Hari akhir; Qadha dan qadar
+Sebutkan rukun Islam # Syahadat; Shalat; Zakat; Puasa Ramadhan; Haji bagi yang mampu
+Sebutkan sepuluh malaikat yang wajib diketahui # Jibril; Mikail; Israfil; Izrail; Munkar; Nakir; Raqib; 'Atid; Malik; Ridwan
+Sebutkan kitab Allah yang wajib diimani # Taurat; Zabur; Injil; Al-Qur'an
+Sebutkan sepuluh tanda besar kiamat (riwayat Muslim) # Asap (dukhan); Dajjal; Dabbah; Matahari terbit dari barat; Turunnya Nabi Isa; Ya'juj dan Ma'juj; Longsor di timur; Longsor di barat; Longsor di Jazirah Arab; Api dari Yaman
+Sebutkan tujuh nama neraka # Jahannam; Lazha; Huthamah; Sa'ir; Saqar; Jahim; Hawiyah`,
     penyusup: `
-qadha | qadar
-nabi | rasul
-mukjizat | karamah
-surga | neraka
-Munkar | Nakir
-Raqib | 'Atid
-Jibril | Mikail
-Taurat | Injil
-mizan | shirath
-iman | ihsan
-wahyu | ilham
-alam barzakh | padang mahsyar
-sifat wajib | sifat mustahil
-Dajjal | Ya'juj Ma'juj`,
+Jibril | Mikail | Israfil | Izrail | Ridwan
+Munkar | Nakir | Raqib | 'Atid | Malik
+Taurat | Zabur | Injil | Al-Qur'an | shuhuf
+wujud | qidam | baqa' | wahdaniyah | qudrah
+shiddiq | amanah | tabligh | fathanah | ma'shum
+mizan | shirath | hisab | padang mahsyar | alam barzakh
+mukjizat | karamah | irhash | ma'unah | istidraj
+surga | neraka | 'Arsy | Lauhul Mahfuzh | Sidratul Muntaha
+Dajjal | Ya'juj Ma'juj | Dabbah | Imam Mahdi | dukhan`,
     mungkin: `
 hafal 'Aqidatul 'Awam sejak kecil
 melagukan 20 sifat wajib sambil bekerja
@@ -585,26 +496,24 @@ mengajarkan rukun iman kepada anak kecil dengan sabar`,
   quran: {
     pai: true, nama: "Al-Qur'an dan Tafsir",
     lelang: `
-Sebutkan surat dalam juz 30##An-Naba'; An-Nazi'at; 'Abasa; At-Takwir; Al-A'la; Ad-Dhuha; Al-Qadr; Al-'Ashr; Al-Ikhlas; An-Nas
-Sebutkan surat dalam Al-Qur'an apa saja
-Sebutkan nama lain Al-Qur'an##Al-Furqan; Al-Kitab; Adz-Dzikr; At-Tanzil; An-Nur; Al-Huda; Asy-Syifa'
-Sebutkan nama lain surat Al-Fatihah##Ummul Kitab; Ummul Qur'an; As-Sab'ul Matsani; Asy-Syifa'; Al-Kafiyah; Al-Wafiyah; Al-Hamd
-Sebutkan surat yang memakai nama nabi##Yunus; Hud; Yusuf; Ibrahim; Muhammad; Nuh
-Sebutkan surat yang memakai nama hewan##Al-Baqarah; Al-An'am; An-Nahl; An-Naml; Al-'Ankabut; Al-Fil
-Sebutkan surat yang diawali huruf muqaththa'ah##Al-Baqarah; Ali 'Imran; Al-A'raf; Yunus; Maryam; Thaha; Yasin; Shad; Qaf; Al-Qalam
-Sebutkan surat yang memiliki ayat sajdah##Al-A'raf; Ar-Ra'd; An-Nahl; Al-Isra'; Maryam; Al-Hajj; Al-Furqan; An-Naml; As-Sajdah; An-Najm; Al-'Alaq
-Sebutkan kitab tafsir##Tafsir Jalalain; Ibnu Katsir; Ath-Thabari; Al-Qurthubi; Marah Labid; Al-Ibriz; Al-Munir; Al-Mishbah
-Sebutkan sahabat penulis wahyu##Zaid bin Tsabit; Ubay bin Ka'b; Mu'awiyah; Ali bin Abi Thalib; Utsman bin Affan`,
+Sebutkan surat dalam juz 30 # An-Naba'; An-Nazi'at; 'Abasa; At-Takwir; Al-Infithar; Al-Muthaffifin; Al-Insyiqaq; Al-Buruj; Ath-Thariq; Al-A'la; Al-Ghasyiyah; Al-Fajr; Al-Balad; Asy-Syams; Al-Lail; Ad-Dhuha; Asy-Syarh; At-Tin; Al-'Alaq; Al-Qadr; Al-Bayyinah; Az-Zalzalah; Al-'Adiyat; Al-Qari'ah; At-Takatsur; Al-'Ashr; Al-Humazah; Al-Fil; Quraisy; Al-Ma'un; Al-Kautsar; Al-Kafirun; An-Nashr; Al-Lahab; Al-Ikhlas; Al-Falaq; An-Nas
+Sebutkan surat dalam juz 29 # Al-Mulk; Al-Qalam; Al-Haqqah; Al-Ma'arij; Nuh; Al-Jinn; Al-Muzzammil; Al-Muddatstsir; Al-Qiyamah; Al-Insan; Al-Mursalat
+Sebutkan surat yang memakai nama nabi # Yunus; Hud; Yusuf; Ibrahim; Muhammad; Nuh
+Sebutkan surat yang memakai nama hewan # Al-Baqarah; Al-An'am; An-Nahl; An-Naml; Al-'Ankabut; Al-Fil
+Sebutkan surat yang diawali kata "Qul" # Al-Jinn; Al-Kafirun; Al-Ikhlas; Al-Falaq; An-Nas
+Sebutkan surat yang diawali "Alhamdulillah" # Al-Fatihah; Al-An'am; Al-Kahfi; Saba'; Fathir
+Sebutkan surat yang diawali "Alif Lam Mim" # Al-Baqarah; Ali 'Imran; Al-'Ankabut; Ar-Rum; Luqman; As-Sajdah
+Sebutkan surat yang diawali "Ha Mim" # Ghafir; Fushshilat; Asy-Syura; Az-Zukhruf; Ad-Dukhan; Al-Jatsiyah; Al-Ahqaf
+Sebutkan surat Al-Musabbihat (diawali tasbih) # Al-Isra'; Al-Hadid; Al-Hasyr; Ash-Shaff; Al-Jumu'ah; At-Taghabun; Al-A'la
+Sebutkan surat yang memiliki ayat sajdah dalam mushaf # Al-A'raf; Ar-Ra'd; An-Nahl; Al-Isra'; Maryam; Al-Hajj; Al-Furqan; An-Naml; As-Sajdah; Shad; Fushshilat; An-Najm; Al-Insyiqaq; Al-'Alaq`,
     penyusup: `
-Makkiyah | Madaniyah
-Al-Falaq | An-Nas
-Al-Fatihah | Al-Ikhlas
-Yasin | Al-Mulk
-Tafsir Jalalain | Tafsir Ibnu Katsir
-muhkam | mutasyabih
-tafsir | takwil
-Al-Baqarah | Ali 'Imran
-hafiz | qari'`,
+Al-Fatihah | Al-Ikhlas | Al-Falaq | An-Nas | Al-Kautsar
+Yasin | Al-Mulk | Al-Waqi'ah | Ar-Rahman | Al-Kahfi
+Al-Baqarah | Ali 'Imran | An-Nisa' | Al-Ma'idah | Al-An'am
+Tafsir Jalalain | Tafsir Ibnu Katsir | Tafsir Ath-Thabari | Tafsir Al-Munir | Tafsir Al-Ibriz
+Makkiyah | Madaniyah | asbabun nuzul | nasikh mansukh | muhkam mutasyabih
+ayat | surat | juz | hizb | ruku'
+hafiz | qari' | mufassir | khattath | mujawwid`,
     mungkin: `
 jadi hafiz 30 juz
 menyetorkan hafalan paling pagi
@@ -617,26 +526,24 @@ menemukan ayat yang ditanyakan paling cepat`,
   tajwid: {
     pai: true, nama: 'Tajwid',
     lelang: `
-Sebutkan huruf qalqalah#5#Ba'; Jim; Dal; Tha'; Qaf
-Sebutkan huruf ikhfa' haqiqi#15#Ta'; Tsa'; Jim; Dal; Dzal; Zay; Sin; Syin; Shad; Dhad; Tha'; Zha'; Fa'; Qaf; Kaf
-Sebutkan huruf idgham (bi ghunnah dan bila ghunnah)#6#Ya'; Nun; Mim; Wawu; Lam; Ra'
-Sebutkan huruf izhar halqi#6#Hamzah; Ha'; 'Ain; Ha (pedas); Ghain; Kha'
-Sebutkan hukum bacaan tajwid##Izhar; Idgham; Iqlab; Ikhfa'; Qalqalah; Mad thabi'i; Mad wajib; Mad jaiz; Ghunnah
-Sebutkan tempat keluar huruf secara umum#5#Al-Jauf; Al-Halq; Al-Lisan; Asy-Syafatain; Al-Khaisyum
-Sebutkan huruf isti'la'#7#Kha'; Shad; Dhad; Ghain; Tha'; Qaf; Zha'
-Sebutkan huruf syamsiyah#14#Ta'; Tsa'; Dal; Dzal; Ra'; Zay; Sin; Syin; Shad; Dhad; Tha'; Zha'; Lam; Nun
-Sebutkan huruf qamariyah#14#Hamzah; Ba'; Jim; Ha (pedas); Kha'; 'Ain; Ghain; Fa'; Qaf; Kaf; Mim; Wawu; Ha'; Ya'
-Sebutkan macam-macam mad##Mad thabi'i; Mad wajib muttashil; Mad jaiz munfashil; Mad 'aridh lis sukun; Mad badal; Mad 'iwadh; Mad lin; Mad shilah; Mad lazim
-Sebutkan sifat-sifat huruf##Hams; Jahr; Syiddah; Rakhawah; Isti'la'; Istifal; Ithbaq; Infitah; Shafir; Qalqalah; Takrir
-Sebutkan kitab tajwid##Tuhfatul Athfal; Al-Jazariyah; Hidayatus Shibyan; Syifa'ul Janan`,
+Sebutkan huruf qalqalah # Ba'; Jim; Dal; Tha'; Qaf
+Sebutkan huruf ikhfa' haqiqi # Ta'; Tsa'; Jim; Dal; Dzal; Zay; Sin; Syin; Shad; Dhad; Tha'; Zha'; Fa'; Qaf; Kaf
+Sebutkan huruf idgham (bi ghunnah dan bila ghunnah) # Ya'; Nun; Mim; Wawu; Lam; Ra'
+Sebutkan huruf izhar halqi # Hamzah; Ha'; 'Ain; Ha (pedas); Ghain; Kha'
+Sebutkan hukum nun mati dan tanwin # Izhar halqi; Idgham bi ghunnah; Idgham bila ghunnah; Iqlab; Ikhfa' haqiqi
+Sebutkan lima makhraj umum # Al-Jauf; Al-Halq; Al-Lisan; Asy-Syafatain; Al-Khaisyum
+Sebutkan huruf isti'la' # Kha'; Shad; Dhad; Ghain; Tha'; Qaf; Zha'
+Sebutkan huruf ithbaq # Shad; Dhad; Tha'; Zha'
+Sebutkan huruf hams # Fa'; Ha (pedas); Tsa'; Ha'; Syin; Kha'; Shad; Sin; Kaf; Ta'
+Sebutkan huruf syiddah # Hamzah; Jim; Dal; Qaf; Tha'; Ba'; Kaf; Ta'
+Sebutkan huruf syamsiyah # Ta'; Tsa'; Dal; Dzal; Ra'; Zay; Sin; Syin; Shad; Dhad; Tha'; Zha'; Lam; Nun
+Sebutkan huruf qamariyah # Hamzah; Ba'; Jim; Ha (pedas); Kha'; 'Ain; Ghain; Fa'; Qaf; Kaf; Mim; Wawu; Ha'; Ya'`,
     penyusup: `
-izhar | ikhfa'
-idgham | iqlab
-mad wajib | mad jaiz
-alif lam qamariyah | alif lam syamsiyah
-makhraj | sifat huruf
-waqaf | washal
-tafkhim | tarqiq`,
+izhar | ikhfa' | idgham | iqlab | qalqalah
+mad thabi'i | mad wajib | mad jaiz | mad 'aridh | mad badal
+hams | jahr | syiddah | isti'la' | ithbaq
+waqaf | washal | ibtida' | saktah | imalah
+tartil | tahqiq | tadwir | hadr | murattal`,
     mungkin: `
 paling panjang membaca mad
 mengoreksi bacaan dengan paling halus
@@ -647,22 +554,19 @@ kehabisan napas di tengah ayat`,
   hadis: {
     pai: true, nama: 'Hadis',
     lelang: `
-Sebutkan syarat hadis shahih#5#Sanadnya bersambung; Perawinya adil; Perawinya dhabith; Tidak syadz; Tidak ada 'illat
-Sebutkan sahabat yang paling banyak meriwayatkan hadis#7#Abu Hurairah; Ibnu Umar; Anas bin Malik; Aisyah; Ibnu Abbas; Jabir bin Abdullah; Abu Sa'id al-Khudri
-Sebutkan macam-macam hadis dha'if##Mursal; Munqathi'; Mu'dhal; Mu'allaq; Mudallas; Munkar; Syadz; Mudhtharib; Maqlub; Mudraj; Matruk
-Sebutkan kitab hadis##Shahih Bukhari; Shahih Muslim; Sunan Abu Dawud; Sunan Tirmidzi; Al-Muwaththa'; Musnad Ahmad; Bulughul Maram; Riyadhus Shalihin; Arba'in Nawawi
-Sebutkan kitab mushthalah hadis##Al-Baiquniyyah; Nukhbatul Fikar; Muqaddimah Ibnu Shalah; Tadribur Rawi
-Sebutkan ulama hadis##Bukhari; Muslim; Abu Dawud; Tirmidzi; Nasa'i; Ibnu Majah; Malik; Ibnu Hajar al-'Asqalani; An-Nawawi
-Sebutkan isi hadis pendek yang kamu hafal`,
+Sebutkan syarat hadis shahih # Sanadnya bersambung; Perawinya adil; Perawinya dhabith; Tidak syadz; Tidak ada 'illat
+Sebutkan tujuh sahabat yang paling banyak meriwayatkan hadis # Abu Hurairah; Ibnu Umar; Anas bin Malik; Aisyah; Ibnu Abbas; Jabir bin Abdullah; Abu Sa'id al-Khudri
+Sebutkan Kutubus Sittah # Shahih Bukhari; Shahih Muslim; Sunan Abu Dawud; Sunan Tirmidzi; Sunan Nasa'i; Sunan Ibnu Majah
+Sebutkan Kutubut Tis'ah # Shahih Bukhari; Shahih Muslim; Sunan Abu Dawud; Sunan Tirmidzi; Sunan Nasa'i; Sunan Ibnu Majah; Musnad Ahmad; Muwaththa' Malik; Sunan Ad-Darimi
+Sebutkan pembagian hadis maqbul # Shahih li dzatihi; Shahih li ghairihi; Hasan li dzatihi; Hasan li ghairihi
+Sebutkan hadis dha'if karena sanad terputus secara jelas # Mu'allaq; Mursal; Mu'dhal; Munqathi'`,
     penyusup: `
-sanad | matan
-shahih | hasan
-mutawatir | ahad
-hadis qudsi | hadis nabawi
-marfu' | mauquf
-syadz | munkar
-Arba'in Nawawi | Riyadhus Shalihin
-Sunan Abu Dawud | Sunan Tirmidzi`,
+sanad | matan | rawi | mukharrij | isnad
+shahih | hasan | dha'if | maudhu' | matruk
+mutawatir | masyhur | 'aziz | gharib | ahad
+marfu' | mauquf | maqthu' | qudsi | musnad
+Shahih Bukhari | Shahih Muslim | Sunan Tirmidzi | Sunan Abu Dawud | Sunan Nasa'i
+Arba'in Nawawi | Riyadhus Shalihin | Bulughul Maram | Al-Adzkar | 'Umdatul Ahkam`,
     mungkin: `
 hafal Arba'in Nawawi lengkap dengan perawinya
 bertanya "itu riwayat siapa?" di tengah obrolan
@@ -673,22 +577,19 @@ jadi ahli hadis`,
   ushul: {
     pai: true, nama: 'Ushul Fiqh',
     lelang: `
-Sebutkan sumber hukum Islam yang disepakati#4#Al-Qur'an; Sunnah; Ijma'; Qiyas
-Sebutkan dalil hukum yang diperselisihkan##Istihsan; Maslahah mursalah; Istishhab; 'Urf; Saddudz dzari'ah; Syar'u man qablana; Qaul shahabi
-Sebutkan rukun qiyas#4#Ashl; Far'; 'Illat; Hukum ashl
-Sebutkan pembagian hukum menurut Al-Waraqat#7#Wajib; Mandub; Mubah; Mahzhur; Makruh; Shahih; Bathil
-Sebutkan lima hal pokok yang dijaga syariat (maqashid)#5#Agama; Jiwa; Akal; Keturunan; Harta
-Sebutkan kitab ushul fiqh##Al-Waraqat; Ar-Risalah; Jam'ul Jawami'; Al-Luma'; Al-Mustashfa; Ghayatul Wushul
-Sebutkan istilah dalam ushul fiqh##Amr; Nahi; 'Amm; Khash; Mujmal; Mubayyan; Zhahir; Mu'awwal; Nasikh; Mansukh; Ijtihad; Taqlid`,
+Sebutkan sumber hukum Islam yang disepakati # Al-Qur'an; Sunnah; Ijma'; Qiyas
+Sebutkan rukun qiyas # Ashl; Far'; 'Illat; Hukum ashl
+Sebutkan pembagian hukum menurut Al-Waraqat # Wajib; Mandub; Mubah; Mahzhur; Makruh; Shahih; Bathil
+Sebutkan lima hal pokok yang dijaga syariat (maqashid) # Agama; Jiwa; Akal; Keturunan; Harta
+Sebutkan shighat 'amm menurut Al-Waraqat # Isim mufrad ber-alif lam; Isim jamak ber-alif lam; Isim mubham; La nafi pada nakirah
+Sebutkan sepuluh dasar ilmu (mabadi' 'asyrah) # Hadd (definisi); Maudhu' (objek); Tsamrah (manfaat); Fadhl (keutamaan); Nisbah (hubungan); Wadhi' (perintis); Ism (nama); Istimdad (sumber); Hukm (hukum mempelajari); Masa'il (masalah)`,
     penyusup: `
-'amm | khash
-mujmal | mubayyan
-nasikh | mansukh
-ijma' | qiyas
-muthlaq | muqayyad
-ijtihad | taqlid
-manthuq | mafhum
-rukhshah | 'azimah`,
+ijma' | qiyas | istihsan | istishhab | 'urf
+'amm | khash | muthlaq | muqayyad | musytarak
+mujmal | mubayyan | zhahir | nash | mu'awwal
+ijtihad | taqlid | ittiba' | talfiq | istinbath
+'azimah | rukhshah | sebab | syarat | mani'
+Al-Waraqat | Ar-Risalah | Jam'ul Jawami' | Al-Mustashfa | Al-Luma'`,
     mungkin: `
 mencari 'illat dari semua kejadian
 membuat contoh qiyas dari makanan
@@ -699,17 +600,13 @@ bertanya "dalilnya mana?" dengan sopan`,
   balaghah: {
     pai: true, nama: 'Balaghah',
     lelang: `
-Sebutkan rukun tasybih#4#Musyabbah; Musyabbah bih; Adat tasybih; Wajhusy syabah
-Sebutkan macam kalam insya' thalabi#5#Amr; Nahi; Istifham; Tamanni; Nida'
-Sebutkan istilah dalam ilmu badi'##Jinas; Saja'; Thibaq; Muqabalah; Tauriyah; Iqtibas; Husnut ta'lil
-Sebutkan kitab balaghah##Al-Jauharul Maknun; Al-Balaghah al-Wadhihah; 'Uqudul Juman; Jawahirul Balaghah
-Sebutkan cabang ilmu bahasa Arab##Nahwu; Shorof; Ma'ani; Bayan; Badi'; 'Arudh; Qawafi; Lughah; Khath; Insya'`,
+Sebutkan rukun tasybih # Musyabbah; Musyabbah bih; Adat tasybih; Wajhusy syabah
+Sebutkan macam kalam insya' thalabi # Amr; Nahi; Istifham; Tamanni; Nida'`,
     penyusup: `
-ma'ani | bayan
-tasybih | isti'arah
-haqiqah | majaz
-jinas | saja'
-ijaz | ithnab`,
+tasybih | isti'arah | kinayah | majaz mursal | haqiqah
+ijaz | ithnab | musawah | qashr | fashl washl
+jinas | saja' | thibaq | muqabalah | tauriyah
+amr | nahi | istifham | tamanni | nida'`,
     mungkin: `
 berbicara dengan kalimat paling indah
 menulis puisi untuk pondoknya
@@ -720,15 +617,19 @@ membuat pantun secara spontan`,
   faraidh: {
     pai: true, nama: 'Faraidh',
     lelang: `
-Sebutkan bagian pasti dalam waris (furudhul muqaddarah)#6#1/2; 1/4; 1/8; 2/3; 1/3; 1/6
-Sebutkan ahli waris yang bisa mendapat 1/2#5#Suami; Anak perempuan; Cucu perempuan dari anak laki-laki; Saudari sekandung; Saudari seayah
-Sebutkan ahli waris yang bisa mendapat 1/6#7#Ayah; Ibu; Kakek; Nenek; Cucu perempuan dari anak laki-laki; Saudari seayah; Saudara atau saudari seibu
-Sebutkan yang diselesaikan sebelum harta waris dibagi##Biaya pengurusan jenazah; Utang kepada Allah; Utang kepada manusia; Wasiat`,
+Sebutkan bagian pasti dalam waris # 1/2; 1/4; 1/8; 2/3; 1/3; 1/6
+Sebutkan ahli waris yang bisa mendapat 1/2 # Suami; Anak perempuan; Cucu perempuan dari anak laki-laki; Saudari sekandung; Saudari seayah
+Sebutkan ahli waris yang bisa mendapat 2/3 # Dua anak perempuan atau lebih; Dua cucu perempuan dari anak laki-laki atau lebih; Dua saudari sekandung atau lebih; Dua saudari seayah atau lebih
+Sebutkan ahli waris yang bisa mendapat 1/6 # Ayah; Ibu; Kakek; Nenek; Cucu perempuan dari anak laki-laki; Saudari seayah; Saudara atau saudari seibu
+Sebutkan ahli waris laki-laki menurut Taqrib # Anak laki-laki; Cucu laki-laki dari anak laki-laki; Ayah; Kakek; Saudara laki-laki; Anak saudara laki-laki; Paman; Anak paman; Suami; Tuan yang memerdekakan
+Sebutkan ahli waris perempuan menurut Taqrib # Anak perempuan; Cucu perempuan dari anak laki-laki; Ibu; Nenek; Saudara perempuan; Istri; Tuan perempuan yang memerdekakan
+Sebutkan ahli waris yang tidak pernah terhalang # Suami; Istri; Ayah; Ibu; Anak laki-laki; Anak perempuan
+Sebutkan tujuh asal masalah dalam faraidh # 2; 3; 4; 6; 8; 12; 24`,
     penyusup: `
-'ashabah | dzawil furudh
-wasiat | warisan
-'aul | radd
-suami | istri`,
+'ashabah | dzawil furudh | dzawil arham | mahjub | mu'tiq
+warisan | wasiat | hibah | wakaf | utang mayit
+'aul | radd | asal masalah | tashih | munasakhat
+suami | istri | ayah | ibu | anak perempuan`,
     mungkin: `
 menghitung bagian waris tanpa kalkulator
 dipanggil keluarga besar untuk menghitung waris
@@ -738,17 +639,17 @@ paling adil saat membagi makanan`,
 
 const baris = (s) => s.split('\n').map((x) => x.trim()).filter(Boolean);
 
+// "Soal # kunci". Bentuk lama "Soal # jumlah # kunci" juga diterima; "Soal ## contoh" (jawaban terbuka) diabaikan.
 export function bacaLelang(s) {
   return baris(s).map((l) => {
-    const [q, n, k] = l.split('#').map((x) => (x || '').trim());
-    const o = { q };
-    if (n && +n > 0) o.n = Math.floor(+n);
-    if (k) o.k = k.split(';').map((x) => x.trim()).filter(Boolean);
-    return o;
-  }).filter((o) => o.q);
+    const b = l.split('#').map((x) => x.trim());
+    if (b.length > 2 && !(+b[1] > 0)) return null;
+    const k = (b[b.length > 2 ? 2 : 1] || '').split(';').map((x) => x.trim()).filter(Boolean);
+    return b[0] && k.length ? { q: b[0], n: k.length, k } : null;
+  }).filter(Boolean);
 }
 export function bacaPenyusup(s) {
-  return baris(s).map((l) => l.split('|').map((x) => x.trim())).filter((p) => p.length === 2 && p[0] && p[1]).map(([a, b]) => ({ a, b }));
+  return baris(s).map((l) => [...new Set(l.split('|').map((x) => x.trim()).filter(Boolean))]).filter((w) => w.length >= 2).map((w) => ({ w }));
 }
 export function bacaMungkin(s) {
   return baris(s).map((l) => ({ q: l.replace(/^siapa yang paling mungkin\s*/i, '').replace(/\?+$/, '') }));

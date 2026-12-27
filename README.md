@@ -36,7 +36,7 @@ Paket hanya bisa dipilih di room yang dipimpin pemilik. Pemain lain hanya meneri
 ## Menambah soal
 
 - **Lewat aplikasi:** di room, ketuk **Tulis soal**. Tersimpan di HP pemimpin room.
-- **Untuk semua orang:** ubah [`js/soal.js`](js/soal.js), satu baris satu soal. Formatnya dijelaskan di awal berkas.
+- **Untuk semua orang:** ubah [`js/soal.js`](js/soal.js), satu baris satu soal. Formatnya dijelaskan di awal berkas. Soal Lelang Nekat wajib punya kunci lengkap; soal tanpa kunci diabaikan.
 
 
 Setelah mengubah soal, jalankan `node test/simulasi.mjs` untuk memeriksa soal ganda dan jumlah kunci.

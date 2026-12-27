@@ -19,11 +19,11 @@ export function jalankanBot(be, kode, cepat = 1) {
         case 'kata': case 'diskusi': nanti(u, 1, s.ph === 'diskusi' ? 9000 : 1500); break;
         case 'tawar': if (u !== d.istirahat) nanti(u, 1 + r(Math.min(9, targetTawar(d)))); break;
         case 'taruhan': if (u !== d.maju) nanti(u, r(2) ? 'ya' : 'tidak'); break;
-        case 'bukti': if (u !== d.maju) for (let i = 1; i <= Math.min(d.target, 12); i++) if (Math.random() < 0.93) timer.push(setTimeout(() => kirim(u, pid, { n: i }), (i * 2600 + r(600)) / cepat)); break;
+        case 'bukti': if (u !== d.maju) for (let i = 1; i <= Math.min(d.target, 10); i++) timer.push(setTimeout(() => kirim(u, pid, { n: i, c: Array.from({ length: i }, (_, x) => x) }), (i * 2400 + r(900)) / cepat)); break;
         case 'putusan': if (u !== d.maju) nanti(u, (d.sah || 0) >= d.target ? 'ya' : 'tidak', 2500, 3000); break;
         case 'petunjuk': if (d.urut[d.giliran] === u) nanti(u, 1, 2500, 2000); break;
         case 'tuduh': case 'pilih': nanti(u, lain[r(lain.length)]); break;
-        case 'tebak': if ((d.penebak || []).includes(u)) nanti(u, 'entahlah', 2500); break;
+        case 'tebak': if ((d.penebak || []).includes(u)) nanti(u, d.opsi ? d.opsi[r(d.opsi.length)] : 'entahlah', 2500); break;
         case 'hasil': case 'juara': if (Math.random() < 0.34) nanti(u, 1, 9000, 6000); break;
       }
     }
