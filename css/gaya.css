@@ -86,6 +86,9 @@ button.org:disabled{opacity:.4}
 .hitung .besar{font-size:88px}.hitung span{font-weight:600}
 .lawan{display:flex;justify-content:center;align-items:baseline;gap:10px}.lawan .besar{font-size:72px;color:var(--tema)}.lawan span{font-size:22px;font-weight:700;color:var(--redup)}
 .kunci{columns:2;column-gap:18px;padding-left:18px;font-size:15px;color:var(--tinta)}.kunci li{break-inside:avoid;padding:2px 0}
+.ik{border-radius:22%;vertical-align:middle;flex:none;object-fit:cover}.rahasia .ik{margin:0 auto}
+.kunci .bergambar{list-style:none;margin-left:-18px;display:flex;align-items:center;gap:7px;padding:3px 0}
+.deret{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.peta{display:block;width:min(100%,220px);margin:14px auto 0}
 .kunci.satu{columns:1}
 .daftar{display:grid;gap:6px;padding:0;list-style:none}
 .daftar li{display:flex;align-items:center;gap:10px;min-height:42px;padding:4px 10px;border-radius:6px;background:var(--abu);color:var(--tinta);font-weight:600}

@@ -33,12 +33,20 @@ export function tebakanBenar(tebak, jawab, kataSendiri = '') {
   return j.length >= 6 && jarak(t, j) <= 1 && jarak(t, s) > jarak(t, j);
 }
 
+// Urutan acak yang bergiliran antar-bidang, supaya bidang bersoal banyak tidak mendominasi.
+function selangSeling(a) {
+  const g = {}; for (const o of acak(a)) (g[o.bidang || ''] = g[o.bidang || ''] || []).push(o);
+  const h = []; let k = acak(Object.values(g));
+  while (k.length) { for (const x of k) h.push(x.pop()); k = acak(k.filter((x) => x.length)); }
+  return h;
+}
+
 export function ambilSoal(jenis, paketIds, jumlah, terpakai = new Set(), sendiri = []) {
   // Bergiliran antar-paket supaya paket kecil tidak tenggelam oleh paket besar.
   const kunci = (o) => jenis + ':' + (o.q || o.a + '|' + o.b);
   const kolam = paketIds.map((id) => {
     const p = id === 'sendiri' ? { nama: 'Soal Sendiri', [jenis]: sendiri } : PAKET[id];
-    return p ? { nama: p.nama, isi: acak(p[jenis] || []) } : { isi: [] };
+    return p ? { nama: p.nama, isi: selangSeling(p[jenis] || []) } : { isi: [] };
   }).filter((k) => k.isi.length);
   const hasil = [], sudah = new Set();
   for (const boleh of [(k) => !terpakai.has(k), () => true]) {
@@ -50,7 +58,7 @@ export function ambilSoal(jenis, paketIds, jumlah, terpakai = new Set(), sendiri
         const i = k.isi.findIndex((o) => { const x = kunci(o); return !sudah.has(x) && boleh(x); });
         if (i < 0) continue;
         const [o] = k.isi.splice(i, 1);
-        sudah.add(kunci(o)); hasil.push({ ...o, paket: k.nama, kunci: kunci(o) }); maju = true;
+        sudah.add(kunci(o)); hasil.push({ ...o, paket: o.bidang ? k.nama + ' · ' + o.bidang : k.nama, kunci: kunci(o) }); maju = true;
       }
     }
   }

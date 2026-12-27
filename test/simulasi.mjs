@@ -1,6 +1,6 @@
 // Menjalankan ratusan game tanpa tampilan. Jalankan: node test/simulasi.mjs
 import assert from 'node:assert/strict';
-import { PAKET, URUTAN_PAKET } from '../js/soal.js';
+import { PAKET, URUTAN_PAKET, rapikanPaket } from '../js/soal.js';
 import { mulai, langkah, pulihkan, tebakanBenar, ambilSoal, peringkat } from '../js/mesin.js';
 
 // --- bank soal
@@ -14,7 +14,10 @@ for (const p of Object.values(PAKET)) for (const j of ['lelang', 'penyusup', 'mu
 for (const id of URUTAN_PAKET) console.log(id.padEnd(10), PAKET[id].lelang.length, PAKET[id].penyusup.length, PAKET[id].mungkin.length);
 console.log('total', total);
 assert(tebakanBenar('mubtada', "mubtada'", 'khabar')); assert(tebakanBenar('zikir', 'dzikir', 'shalawat')); assert(!tebakanBenar('', 'kopi')); assert(!tebakanBenar('teh', 'kopi', 'teh'));
-assert.equal(ambilSoal('mungkin', ['nahwu'], 50).length, PAKET.nahwu.mungkin.length);
+assert.equal(ambilSoal('mungkin', ['pai'], 999).length, PAKET.pai.mungkin.length);
+assert.deepEqual(rapikanPaket(['umum', 'nahwu', 'fiqh', 'hilang']), ['umum', 'pai']);
+assert(new Set(ambilSoal('lelang', ['pai'], 8).map((o) => o.bidang)).size >= 8);
+console.log('bidang PAI:', PAKET.pai.bidang.join(', '));
 
 // --- simulasi, setiap langkah melewati "Firebase tiruan" yang membuang nilai kosong
 const fb = (x) => { if (x === null || typeof x !== 'object') return x; const o = Array.isArray(x) ? [] : {}; let n = 0; for (const [k, v] of Object.entries(x)) { const w = fb(v); if (w !== null && w !== undefined) { o[k] = w; n++; } } return n ? o : null; };

@@ -25,6 +25,9 @@ Nilai `firebaseConfig` memang boleh publik. Yang menjaga data adalah Rules pada 
 - **Lewat aplikasi:** di room, ketuk **Tulis soal**. Tersimpan di HP pemimpin room.
 - **Untuk semua orang:** ubah [`js/soal.js`](js/soal.js), satu baris satu soal. Formatnya dijelaskan di awal berkas.
 
+- **Hero baru Mobile Legends:** tambahkan di [`js/mlbb.js`](js/mlbb.js); kunci jawaban per role dan per huruf ikut berubah.
+- **Gambar sendiri:** ikon bawaan digambar khusus untuk aplikasi ini. Untuk memakai gambar yang berhak Anda gunakan, simpan di folder `gambar/` lalu daftarkan di `GAMBAR` pada [`js/gambar.js`](js/gambar.js).
+
 Setelah mengubah soal, jalankan `node test/simulasi.mjs` untuk memeriksa soal ganda dan jumlah kunci.
 
 ## Cara kerjanya
@@ -35,6 +38,7 @@ Kata rahasia dan tawaran dikunci oleh Rules: pemain lain tidak bisa membacanya. 
 | Berkas | Isi |
 |---|---|
 | `js/soal.js` | Bank soal semua paket |
+| `js/mlbb.js`, `js/gambar.js` | Data hero dan ikon Mobile Legends |
 | `js/mesin.js` | Aturan, skor, dan pergantian fase |
 | `js/app.js` | Tampilan dan room |
 | `js/backend.js` | Firebase dan mode latihan |
